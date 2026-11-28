@@ -3,7 +3,7 @@
     # Model parameters
     model:
       repo: LiquidAI/LFM3-1.7B-GGUF
-      filename: LFM3-1.7B-Q4_K_M.gguf
+      filename: LFM3-1.7B-QAD-Q4_0.gguf
 
     # Context / inference parameters
     context:
@@ -18,7 +18,3 @@
     # CPU parameters
     cpu:
       n_threads: -1
-
-    # Prompt & chat parameters
-    prompt:
-      system_prompt_type: ChatML
