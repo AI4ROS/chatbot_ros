@@ -24,9 +24,9 @@
 
 - [yasmin](https://github.com/uleroboticsgroup/yasmin)[[6.1.4](https://github.com/uleroboticsgroup/yasmin/releases/tag/6.1.4)]
 - [audio_common](https://github.com/mgonzs13/audio_common)[[4.1.0](https://github.com/mgonzs13/audio_common/releases/tag/4.1.0)]
-- [llama_ros](https://github.com/mgonzs13/llama_ros)[[6.2.6](https://github.com/mgonzs13/llama_ros/releases/tag/6.2.6)]
-- [whisper_ros](https://github.com/mgonzs13/whisper_ros)[[4.0.13](https://github.com/mgonzs13/whisper_ros/releases/tag/4.0.13)]
-- [piper_ros](https://github.com/mgonzs13/piper_ros)[[2.0.6](https://github.com/mgonzs13/piper_ros/releases/tag/2.0.6)]
+- [llama_ros](https://github.com/mgonzs13/llama_ros)[[6.2.7](https://github.com/mgonzs13/llama_ros/releases/tag/6.2.7)]
+- [whisper_ros](https://github.com/mgonzs13/whisper_ros)[[4.0.14](https://github.com/mgonzs13/whisper_ros/releases/tag/4.0.14)]
+- [piper_ros](https://github.com/mgonzs13/piper_ros)[[2.0.7](https://github.com/mgonzs13/piper_ros/releases/tag/2.0.7)]
 
 ## Installation
 
