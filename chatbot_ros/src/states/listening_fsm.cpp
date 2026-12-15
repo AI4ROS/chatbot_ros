@@ -23,23 +23,25 @@
 
 namespace chatbot_ros {
 
-ListenFSM::ListenFSM(const ChatbotConfig &config)
+ListenFSM::ListenFSM(const ChatbotConfig &config,
+                     BackchannelController::SharedPtr backchannel)
     : yasmin::StateMachine({yasmin_ros::basic_outcomes::SUCCEED,
                             yasmin_ros::basic_outcomes::CANCEL,
                             yasmin_ros::basic_outcomes::ABORT}) {
 
   this->add_state(
-      "LISTENING", std::make_shared<ListenState>(config),
+      "LISTENING", std::make_shared<ListenState>(config, backchannel),
       {{yasmin_ros::basic_outcomes::SUCCEED, "CHECKING_STT"},
        {yasmin_ros::basic_outcomes::ABORT, yasmin_ros::basic_outcomes::ABORT},
        {yasmin_ros::basic_outcomes::CANCEL,
         yasmin_ros::basic_outcomes::CANCEL}});
 
-  this->add_state("CHECKING_STT",
-                  std::make_shared<CheckSttState>(config.retry_messages),
-                  {{yasmin_ros::basic_outcomes::SUCCEED,
-                    yasmin_ros::basic_outcomes::SUCCEED},
-                   {yasmin_ros::basic_outcomes::ABORT, "COMPLAINING"}});
+  this->add_state(
+      "CHECKING_STT",
+      std::make_shared<CheckSttState>(config.retry_messages, backchannel),
+      {{yasmin_ros::basic_outcomes::SUCCEED,
+        yasmin_ros::basic_outcomes::SUCCEED},
+       {yasmin_ros::basic_outcomes::ABORT, "COMPLAINING"}});
 
   this->add_state(
       "COMPLAINING", std::make_shared<SpeakState>(),

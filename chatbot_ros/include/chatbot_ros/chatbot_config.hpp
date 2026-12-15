@@ -66,6 +66,21 @@ struct ChatbotConfig {
   /// appear in a short transcription (e.g. "stop").
   std::vector<std::string> interrupt_always_words;
 
+  /// Enable short spoken backchannels while the user's speech is being
+  /// transcribed and the first response sentence is being generated.
+  bool backchannel_enabled{false};
+
+  /// Short phrases spoken as backchannels, picked in round-robin order.
+  std::vector<std::string> backchannel_phrases;
+
+  /// Seconds to wait after a backchannel phrase before speaking the next
+  /// one if the response is still not ready.
+  double backchannel_interval{2.0};
+
+  /// Topic carrying Silero VAD utterances; a message marks the end of the
+  /// user's speech and starts the backchannel.
+  std::string backchannel_vad_topic{"/whisper/vad"};
+
   /// Enable the embeddings-based long-term memory.
   bool memory_enabled{false};
 
@@ -99,6 +114,9 @@ std::vector<std::string> default_retry_messages();
 
 /// Default list of Whisper hallucination phrases to discard.
 std::vector<std::string> default_stt_ignored_phrases();
+
+/// Default short backchannel phrases.
+std::vector<std::string> default_backchannel_phrases();
 
 } // namespace chatbot_ros
 

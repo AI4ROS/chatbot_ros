@@ -16,9 +16,11 @@
 #define CHATBOT_ROS__STATES__CHECK_STT_STATE_HPP_
 
 #include <cstddef>
+#include <memory>
 #include <string>
 #include <vector>
 
+#include "chatbot_ros/backchannel_controller.hpp"
 #include "yasmin/blackboard.hpp"
 #include "yasmin/state.hpp"
 
@@ -28,13 +30,16 @@ class CheckSttState : public yasmin::State {
 public:
   /// `retry_messages` are spoken in round-robin order whenever the
   /// transcription is empty; an empty list uses the defaults.
-  explicit CheckSttState(std::vector<std::string> retry_messages = {});
+  explicit CheckSttState(
+      std::vector<std::string> retry_messages = {},
+      BackchannelController::SharedPtr backchannel = nullptr);
 
   std::string execute(yasmin::Blackboard::SharedPtr blackboard) override;
 
 private:
   std::vector<std::string> retry_messages_;
   std::size_t retry_index_{0};
+  BackchannelController::SharedPtr backchannel_;
 };
 
 } // namespace chatbot_ros

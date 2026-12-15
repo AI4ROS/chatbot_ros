@@ -56,6 +56,7 @@ ChatbotConfig::ChatbotConfig() {
   this->stt_ignored_phrases = default_stt_ignored_phrases();
   this->interrupt_always_words = {"stop",  "wait",   "quiet", "cancel",
                                   "pause", "enough", "no"};
+  this->backchannel_phrases = default_backchannel_phrases();
 }
 
 const char *default_system_prompt() {
@@ -84,6 +85,10 @@ std::vector<std::string> default_stt_ignored_phrases() {
       "subtitles are provided by", "amara.org",
       "please subscribe",          "subscribe to my channel",
   };
+}
+
+std::vector<std::string> default_backchannel_phrases() {
+  return {"mmm", "uh-huh", "let me think"};
 }
 
 ChatbotConfig ChatbotConfig::from_node(const rclcpp::Node::SharedPtr &node) {
@@ -124,6 +129,18 @@ ChatbotConfig ChatbotConfig::from_node(const rclcpp::Node::SharedPtr &node) {
                              config.interrupt_similarity_threshold);
   config.interrupt_always_words = declare_or_get<std::vector<std::string>>(
       node, "interrupt.always_words", config.interrupt_always_words);
+
+  config.backchannel_enabled = declare_or_get<bool>(node, "backchannel.enabled",
+                                                    config.backchannel_enabled);
+  config.backchannel_phrases = declare_or_get<std::vector<std::string>>(
+      node, "backchannel.phrases", default_backchannel_phrases());
+  if (config.backchannel_phrases.empty()) {
+    config.backchannel_phrases = default_backchannel_phrases();
+  }
+  config.backchannel_interval = declare_or_get<double>(
+      node, "backchannel.interval", config.backchannel_interval);
+  config.backchannel_vad_topic = declare_or_get<std::string>(
+      node, "backchannel.vad_topic", config.backchannel_vad_topic);
 
   config.memory_enabled =
       declare_or_get<bool>(node, "memory.enabled", config.memory_enabled);

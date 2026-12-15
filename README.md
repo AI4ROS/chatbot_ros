@@ -63,6 +63,18 @@ The microphone is cleaned by `audio_aec/aec_node` before it reaches Silero VAD. 
 
 The AEC tuning lives in [`chatbot_bringup/config/aec.yaml`](chatbot_bringup/config/aec.yaml), and its topics are wired with standard ROS 2 remappings in [`chatbot_bringup/launch/chatbot.launch.py`](chatbot_bringup/launch/chatbot.launch.py) (`audio`, `audio_reference` and `audio_clean` map to `/audio/in`, `/audio/played` and `/audio/clean`). The shipped config keeps the echo filter adapted between replies (`reference_timeout_ms: 30000`) instead of resetting after 500 ms of silence. `enable_noise_suppression` is enabled for the chatbot so the VAD does not fire on the room-noise floor when the robot is silent. If `mic_buffer_ms` is too small, echo remains at the start of each TTS burst; raise it (for example to 200) at the cost of extra output latency. The chatbot uses the same Silero VAD profile as the standalone `whisper_ros` defaults in [`chatbot_bringup/config/silero_vad.yaml`](chatbot_bringup/config/silero_vad.yaml) (`threshold: 0.5`, `min_silence_ms: 128`). With the AEC reference aligned by timestamp and noise suppression enabled, the original VAD settings accept a real user sample and do not self-interrupt. If self-interruption returns, raise the threshold toward `0.7`–`0.9`; if quiet user speech is missed, lower it. The chatbot launch exposes `aec_params_file`, `vad_audio_topic`, and `silero_vad_params_file`; their defaults select `aec.yaml`, `/audio/clean`, and the chatbot VAD profile.
 
+### Backchannels
+
+Short phrases such as "mmm" or "uh-huh" can be spoken from the moment the user stops talking until the first response sentence is ready for TTS. This fills the silence while Whisper transcribes the user's speech and the LLM generates the first tokens. The backchannel starts when Silero VAD publishes the end of the user's utterance on `/whisper/vad`, repeats the configured phrases while the response is not ready, and stops as soon as the first sentence is handed to the TTS. The phrases are registered with the echo guard, so the interrupt listener does not mistake them for the user's own voice, and they are never added to the conversation history or long-term memory.
+
+Enable it with:
+
+```shell
+ros2 launch chatbot_bringup chatbot.launch.py
+```
+
+after setting `backchannel.enabled: true` in [`chatbot_bringup/config/chatbot.yaml`](chatbot_bringup/config/chatbot.yaml), or pass `-p backchannel.enabled:=true` when running the node directly.
+
 ### Conversation memory
 
 - **Short-term memory:** the most recent turns (`history.max_turns`) are sent back to the LLM with every request, so the chatbot remembers the ongoing conversation.
@@ -97,6 +109,10 @@ All parameters live in [`chatbot_bringup/config/chatbot.yaml`](chatbot_bringup/c
 | `interrupt.enabled`              | bool     | `true`                           | Listen for user speech while speaking                                |
 | `interrupt.similarity_threshold` | double   | `0.8`                            | Echo similarity above which an interruption is ignored               |
 | `interrupt.always_words`         | string[] | stop, wait, quiet, cancel, ...   | Commands that interrupt unless they are part of the current sentence |
+| `backchannel.enabled`            | bool     | `false`                          | Speak short backchannels while transcribing and generating           |
+| `backchannel.phrases`            | string[] | mmm, uh-huh, let me think        | Phrases spoken in round-robin until the response is ready            |
+| `backchannel.interval`           | double   | `2.0`                            | Seconds between backchannel phrases                                  |
+| `backchannel.vad_topic`          | string   | `/whisper/vad`                   | VAD topic whose messages mark the end of the user's speech           |
 | `memory.enabled`                 | bool     | `false`                          | Enable the embeddings-based long-term memory                         |
 | `memory.service`                 | string   | `/embedding/generate_embeddings` | Embeddings service used by the long-term memory                      |
 | `memory.storage_file`            | string   | `$HOME/.cache/chatbot_ros/...`   | JSON file where memories are persisted                               |

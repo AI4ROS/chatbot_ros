@@ -15,8 +15,10 @@
 #ifndef CHATBOT_ROS__STATES__LISTEN_STATE_HPP_
 #define CHATBOT_ROS__STATES__LISTEN_STATE_HPP_
 
+#include <memory>
 #include <string>
 
+#include "chatbot_ros/backchannel_controller.hpp"
 #include "chatbot_ros/chatbot_config.hpp"
 #include "chatbot_ros/text/transcript_filter.hpp"
 #include "whisper_msgs/action/stt.hpp"
@@ -27,7 +29,8 @@ namespace chatbot_ros {
 
 class ListenState : public yasmin_ros::ActionState<whisper_msgs::action::STT> {
 public:
-  explicit ListenState(const ChatbotConfig &config = ChatbotConfig());
+  explicit ListenState(const ChatbotConfig &config = ChatbotConfig(),
+                       BackchannelController::SharedPtr backchannel = nullptr);
 
   std::string execute(yasmin::Blackboard::SharedPtr blackboard) override;
 
@@ -41,6 +44,7 @@ private:
 
   ChatbotConfig config_;
   text::TranscriptFilter filter_;
+  BackchannelController::SharedPtr backchannel_;
 };
 
 } // namespace chatbot_ros

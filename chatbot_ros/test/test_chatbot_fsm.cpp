@@ -34,12 +34,15 @@
 #include "llama_msgs/action/generate_chat_completions.hpp"
 #include "whisper_msgs/action/stt.hpp"
 
+#include "chatbot_ros/backchannel_controller.hpp"
 #include "chatbot_ros/chat_bot.hpp"
 #include "chatbot_ros/chatbot_config.hpp"
 #include "chatbot_ros/conversation_history.hpp"
+#include "chatbot_ros/echo_guard.hpp"
 #include "chatbot_ros/states/generate_chat_completions_state.hpp"
 #include "chatbot_ros/states/listening_fsm.hpp"
 #include "chatbot_ros/states/speech_pipeline.hpp"
+#include "std_msgs/msg/float32_multi_array.hpp"
 #include "yasmin/blackboard.hpp"
 #include "yasmin_ros/basic_outcomes.hpp"
 #include "yasmin_ros/ros_clients_cache.hpp"
@@ -661,6 +664,55 @@ TEST_F(ChatbotFsmTest, RespondingConcurrenceInterruptDisabled) {
   ASSERT_EQ(goal.messages.size(), 1u);
   EXPECT_EQ(goal.messages[0].role, "user");
   EXPECT_FLOAT_EQ(goal.sampling_config.temp, 0.0F);
+}
+
+TEST_F(ChatbotFsmTest, RespondingConcurrenceStopsBackchannelBeforeResponse) {
+  auto tts_server = this->make_tts_server();
+  auto generate_server =
+      this->make_generate_server(std::vector<std::string>{"Hi."}, "Hi.", false);
+
+  chatbot_ros::ChatbotConfig config;
+  config.interrupt_enabled = false;
+  config.backchannel_enabled = true;
+  config.backchannel_phrases = {"mmm"};
+  config.backchannel_interval = 0.05;
+
+  auto echo_guard = std::make_shared<chatbot_ros::EchoGuard>();
+  auto controller = std::make_shared<chatbot_ros::BackchannelController>(
+      config, echo_guard, yasmin_ros::YasminNode::get_instance());
+
+  auto vad_publisher =
+      this->server_node_->create_publisher<std_msgs::msg::Float32MultiArray>(
+          "/whisper/vad", 10);
+  controller->arm();
+  // A VAD message marks the end of the user's utterance.
+  for (int i = 0; i < 60 && tts_server->get_spoken_texts().empty(); i++) {
+    std_msgs::msg::Float32MultiArray message;
+    message.data = {0.0F};
+    vad_publisher->publish(message);
+    std::this_thread::sleep_for(50ms);
+  }
+  ASSERT_FALSE(tts_server->get_spoken_texts().empty());
+
+  auto pipeline = std::make_shared<chatbot_ros::SpeechPipeline>();
+  auto concurrence = chatbot_ros::create_responding_concurrence(
+      pipeline, config, nullptr, nullptr, echo_guard, controller);
+
+  auto blackboard = yasmin::Blackboard::make_shared();
+  blackboard->set<std::string>("stt", "What's up?");
+  EXPECT_EQ((*concurrence)(blackboard), yasmin_ros::basic_outcomes::SUCCEED);
+
+  const auto spoken = tts_server->get_spoken_texts();
+  ASSERT_FALSE(spoken.empty());
+  EXPECT_EQ(spoken.back(), "Hi.");
+  for (std::size_t i = 0; i + 1 < spoken.size(); ++i) {
+    EXPECT_EQ(spoken[i], "mmm");
+  }
+
+  // The backchannel must not resume after the response took over.
+  const std::size_t count = spoken.size();
+  std::this_thread::sleep_for(300ms);
+  EXPECT_EQ(tts_server->get_spoken_texts().size(), count);
 }
 
 TEST_F(ChatbotFsmTest, ChatBotCanBeConstructedWithInterruptionsDisabled) {

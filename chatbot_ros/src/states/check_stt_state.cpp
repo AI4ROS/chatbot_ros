@@ -21,13 +21,15 @@
 
 namespace chatbot_ros {
 
-CheckSttState::CheckSttState(std::vector<std::string> retry_messages)
+CheckSttState::CheckSttState(std::vector<std::string> retry_messages,
+                             BackchannelController::SharedPtr backchannel)
     : yasmin::State({yasmin_ros::basic_outcomes::SUCCEED,
                      yasmin_ros::basic_outcomes::ABORT}) {
   if (retry_messages.empty()) {
     retry_messages = default_retry_messages();
   }
   this->retry_messages_ = std::move(retry_messages);
+  this->backchannel_ = std::move(backchannel);
 }
 
 std::string CheckSttState::execute(yasmin::Blackboard::SharedPtr blackboard) {
@@ -37,6 +39,11 @@ std::string CheckSttState::execute(yasmin::Blackboard::SharedPtr blackboard) {
   }
   if (!transcript.empty()) {
     return yasmin_ros::basic_outcomes::SUCCEED;
+  }
+
+  // Nothing was understood: stop any backchannel before the retry message.
+  if (this->backchannel_) {
+    this->backchannel_->stop_and_wait();
   }
 
   const std::string &message =

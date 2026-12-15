@@ -61,6 +61,21 @@
         - "enough"
         - "no"
 
+    # Backchannels: short phrases ("mmm", "uh-huh") spoken from the moment the
+    # user stops speaking until the first response sentence is ready for TTS.
+    # They fill the silence while Whisper transcribes and the LLM generates the
+    # first tokens. The VAD topic carries Silero VAD utterances; a message
+    # marks the end of the user's speech and starts the backchannel.
+    backchannel:
+      enabled: false
+      phrases:
+        - "mmm"
+        - "uh-huh"
+        - "let me think"
+      # Seconds between phrases while the response is still not ready.
+      interval: 2.0
+      vad_topic: "/whisper/vad"
+
     # Long-term memory (retrieval augmented generation). Requires a second
     # llama_ros node running an embedding model; launch it with
     # `ros2 launch chatbot_bringup chatbot.launch.py memory:=true`.

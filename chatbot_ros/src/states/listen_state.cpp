@@ -32,7 +32,8 @@ constexpr int kMaxRejectedRetries = 3;
 constexpr auto kRejectedRetryDelay = 150ms;
 } // namespace
 
-ListenState::ListenState(const ChatbotConfig &config)
+ListenState::ListenState(const ChatbotConfig &config,
+                         BackchannelController::SharedPtr backchannel)
     : yasmin_ros::ActionState<whisper_msgs::action::STT>(
           "/whisper/listen",
           std::bind(&ListenState::create_goal_handler, this,
@@ -40,14 +41,23 @@ ListenState::ListenState(const ChatbotConfig &config)
           yasmin::Outcomes{},
           std::bind(&ListenState::result_handler, this, std::placeholders::_1,
                     std::placeholders::_2)),
-      config_(config), filter_(config.stt_ignored_phrases) {}
+      config_(config), filter_(config.stt_ignored_phrases),
+      backchannel_(std::move(backchannel)) {}
 
 std::string ListenState::execute(yasmin::Blackboard::SharedPtr blackboard) {
+  // The robot is silent while it waits for the user, so the backchannel can
+  // be armed for this turn; it starts when VAD reports the end of the
+  // user's utterance.
+  if (this->backchannel_) {
+    this->backchannel_->arm();
+  }
+
+  std::string outcome = yasmin_ros::basic_outcomes::ABORT;
   for (int attempt = 0; attempt <= kMaxRejectedRetries; attempt++) {
-    const std::string outcome =
+    outcome =
         yasmin_ros::ActionState<whisper_msgs::action::STT>::execute(blackboard);
     if (outcome != yasmin_ros::basic_outcomes::ABORT || this->is_canceled()) {
-      return outcome;
+      break;
     }
     // The whisper server rejects new goals while it is still finishing the
     // cancellation of the previous one, which happens right after the user
@@ -57,7 +67,12 @@ std::string ListenState::execute(yasmin::Blackboard::SharedPtr blackboard) {
                  kMaxRejectedRetries);
     std::this_thread::sleep_for(kRejectedRetryDelay);
   }
-  return yasmin_ros::basic_outcomes::ABORT;
+
+  // No transcription means there is no response to wait for.
+  if (outcome != yasmin_ros::basic_outcomes::SUCCEED && this->backchannel_) {
+    this->backchannel_->stop_and_wait();
+  }
+  return outcome;
 }
 
 whisper_msgs::action::STT::Goal

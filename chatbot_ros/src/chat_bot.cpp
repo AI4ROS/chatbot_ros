@@ -68,16 +68,17 @@ private:
 
 } // namespace
 
-yasmin::Concurrence::SharedPtr
-create_responding_concurrence(const SpeechPipeline::SharedPtr &pipeline,
-                              const ChatbotConfig &config,
-                              const ConversationHistory::SharedPtr &history,
-                              const EmbeddingMemory::SharedPtr &memory) {
-  auto echo_guard = std::make_shared<EchoGuard>();
+yasmin::Concurrence::SharedPtr create_responding_concurrence(
+    const SpeechPipeline::SharedPtr &pipeline, const ChatbotConfig &config,
+    const ConversationHistory::SharedPtr &history,
+    const EmbeddingMemory::SharedPtr &memory,
+    const EchoGuard::SharedPtr &echo_guard,
+    const BackchannelController::SharedPtr &backchannel) {
+  auto guard = echo_guard ? echo_guard : std::make_shared<EchoGuard>();
   auto generate_state = std::make_shared<GenerateChatCompletionsState>(
       pipeline, config, history, memory);
-  auto speak_state = std::make_shared<SpeakResponseState>(pipeline, echo_guard,
-                                                          history, memory);
+  auto speak_state = std::make_shared<SpeakResponseState>(
+      pipeline, guard, history, memory, backchannel);
 
   // The echo guard is kept across response cycles: playback may still be
   // buffered when a new response starts, and those buffered sentences must
@@ -101,7 +102,7 @@ create_responding_concurrence(const SpeechPipeline::SharedPtr &pipeline,
 
   if (config.interrupt_enabled) {
     auto interrupt_state =
-        std::make_shared<InterruptListeningState>(config, echo_guard);
+        std::make_shared<InterruptListeningState>(config, guard);
 
     std::weak_ptr<SpeakResponseState> weak_speak = speak_state;
     std::weak_ptr<GenerateChatCompletionsState> weak_generate = generate_state;
@@ -157,7 +158,13 @@ ChatBot::ChatBot(const ChatbotConfig &config)
     : pipeline_(std::make_shared<SpeechPipeline>()), config_(config),
       history_(std::make_shared<ConversationHistory>()),
       memory_(std::make_shared<EmbeddingMemory>(
-          this->config_, yasmin_ros::YasminNode::get_instance())) {
+          this->config_, yasmin_ros::YasminNode::get_instance())),
+      echo_guard_(std::make_shared<EchoGuard>()) {
+  if (this->config_.backchannel_enabled) {
+    this->backchannel_ = std::make_shared<BackchannelController>(
+        this->config_, this->echo_guard_,
+        yasmin_ros::YasminNode::get_instance());
+  }
   if (!this->config_.greeting.empty()) {
     this->history_->add_assistant_message(this->config_.greeting);
   }
@@ -178,7 +185,8 @@ void ChatBot::build_state_machine() {
         yasmin_ros::basic_outcomes::CANCEL}});
 
   this->state_machine_->add_state(
-      "LISTENING", std::make_shared<ListenFSM>(this->config_),
+      "LISTENING",
+      std::make_shared<ListenFSM>(this->config_, this->backchannel_),
       {{yasmin_ros::basic_outcomes::SUCCEED, "RESPONDING"},
        {yasmin_ros::basic_outcomes::ABORT, yasmin_ros::basic_outcomes::ABORT},
        {yasmin_ros::basic_outcomes::CANCEL,
@@ -195,7 +203,8 @@ void ChatBot::build_state_machine() {
   this->state_machine_->add_state(
       "RESPONDING",
       create_responding_concurrence(this->pipeline_, this->config_,
-                                    this->history_, this->memory_),
+                                    this->history_, this->memory_,
+                                    this->echo_guard_, this->backchannel_),
       responding_transitions);
 
   if (this->config_.greeting.empty()) {

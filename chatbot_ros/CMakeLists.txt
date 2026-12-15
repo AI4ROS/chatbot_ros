@@ -16,6 +16,7 @@ find_package(whisper_msgs REQUIRED)
 find_package(nlohmann_json REQUIRED)
 
 add_library(chatbot_ros_lib
+  src/backchannel_controller.cpp
   src/chat_bot.cpp
   src/chatbot_config.cpp
   src/conversation_history.cpp
@@ -75,6 +76,10 @@ if(BUILD_TESTING)
 
   ament_add_gtest(test_chatbot_config test/test_chatbot_config.cpp)
   target_link_libraries(test_chatbot_config chatbot_ros_lib)
+
+  ament_add_gtest(test_backchannel_controller
+    test/test_backchannel_controller.cpp)
+  target_link_libraries(test_backchannel_controller chatbot_ros_lib)
 
   ament_add_gtest(test_embedding_memory test/test_embedding_memory.cpp)
   target_link_libraries(test_embedding_memory chatbot_ros_lib)

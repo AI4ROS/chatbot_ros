@@ -18,8 +18,10 @@
 #include <memory>
 #include <string>
 
+#include "chatbot_ros/backchannel_controller.hpp"
 #include "chatbot_ros/chatbot_config.hpp"
 #include "chatbot_ros/conversation_history.hpp"
+#include "chatbot_ros/echo_guard.hpp"
 #include "chatbot_ros/embedding_memory.hpp"
 #include "chatbot_ros/states/speech_pipeline.hpp"
 #include "yasmin/concurrence.hpp"
@@ -35,7 +37,9 @@ yasmin::Concurrence::SharedPtr create_responding_concurrence(
     const SpeechPipeline::SharedPtr &pipeline,
     const ChatbotConfig &config = ChatbotConfig(),
     const ConversationHistory::SharedPtr &history = nullptr,
-    const EmbeddingMemory::SharedPtr &memory = nullptr);
+    const EmbeddingMemory::SharedPtr &memory = nullptr,
+    const EchoGuard::SharedPtr &echo_guard = nullptr,
+    const BackchannelController::SharedPtr &backchannel = nullptr);
 
 class ChatBot {
 public:
@@ -57,6 +61,8 @@ private:
   ChatbotConfig config_;
   ConversationHistory::SharedPtr history_;
   EmbeddingMemory::SharedPtr memory_;
+  EchoGuard::SharedPtr echo_guard_;
+  BackchannelController::SharedPtr backchannel_;
 };
 
 } // namespace chatbot_ros

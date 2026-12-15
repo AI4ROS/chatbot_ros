@@ -26,15 +26,16 @@ using namespace std::chrono_literals;
 
 namespace chatbot_ros {
 
-SpeakResponseState::SpeakResponseState(SpeechPipeline::SharedPtr pipeline,
-                                       EchoGuard::SharedPtr echo_guard,
-                                       ConversationHistory::SharedPtr history,
-                                       EmbeddingMemory::SharedPtr memory)
+SpeakResponseState::SpeakResponseState(
+    SpeechPipeline::SharedPtr pipeline, EchoGuard::SharedPtr echo_guard,
+    ConversationHistory::SharedPtr history, EmbeddingMemory::SharedPtr memory,
+    BackchannelController::SharedPtr backchannel)
     : yasmin::State({yasmin_ros::basic_outcomes::SUCCEED,
                      yasmin_ros::basic_outcomes::ABORT,
                      yasmin_ros::basic_outcomes::CANCEL}),
       pipeline_(std::move(pipeline)), echo_guard_(std::move(echo_guard)),
       history_(std::move(history)), memory_(std::move(memory)),
+      backchannel_(std::move(backchannel)),
       node_(yasmin_ros::YasminNode::get_instance()) {
   this->tts_client_ =
       rclcpp_action::create_client<audio_common_msgs::action::TTS>(this->node_,
@@ -53,6 +54,9 @@ void SpeakResponseState::notify_finished() {
 
 void SpeakResponseState::interrupt() {
   this->interrupted_.store(true);
+  if (this->backchannel_) {
+    this->backchannel_->stop();
+  }
   this->pipeline_->cancel();
   this->cancel_current_goal();
 }
@@ -64,6 +68,9 @@ void SpeakResponseState::reset_for_new_cycle() {
 
 void SpeakResponseState::cancel_state() {
   this->canceled_.store(true);
+  if (this->backchannel_) {
+    this->backchannel_->stop();
+  }
   this->pipeline_->cancel();
   this->cancel_current_goal();
   yasmin::State::cancel_state();
@@ -103,7 +110,15 @@ SpeakResponseState::execute(yasmin::Blackboard::SharedPtr blackboard) {
   } finish_guard(this);
 
   std::string sentence;
+  bool backchannel_stopped = false;
   while (this->pipeline_->pop(sentence)) {
+    // The first response sentence is ready: the backchannel has done its
+    // job and must stop before the real answer starts. Wait for its worker
+    // so it cannot clear the echo guard while the response is speaking.
+    if (this->backchannel_ && !backchannel_stopped) {
+      this->backchannel_->stop_and_wait();
+      backchannel_stopped = true;
+    }
     if (!this->speak(sentence)) {
       if (this->interrupted_.load() || this->canceled_.load() ||
           this->is_canceled()) {
@@ -115,6 +130,12 @@ SpeakResponseState::execute(yasmin::Blackboard::SharedPtr blackboard) {
       this->spoken_text_ += " ";
     }
     this->spoken_text_ += sentence;
+  }
+
+  // Nothing was spoken (empty generation) or the loop was canceled: make
+  // sure the backchannel is not left running.
+  if (this->backchannel_) {
+    this->backchannel_->stop_and_wait();
   }
 
   if (this->interrupted_.load()) {

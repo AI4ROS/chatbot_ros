@@ -40,6 +40,10 @@ TEST(ChatbotConfig, DefaultsMatchParameterDefaults) {
   EXPECT_EQ(config.history_max_turns, 8);
   EXPECT_DOUBLE_EQ(config.interrupt_similarity_threshold, 0.8);
   EXPECT_FALSE(config.interrupt_always_words.empty());
+  EXPECT_FALSE(config.backchannel_enabled);
+  EXPECT_FALSE(config.backchannel_phrases.empty());
+  EXPECT_DOUBLE_EQ(config.backchannel_interval, 2.0);
+  EXPECT_EQ(config.backchannel_vad_topic, "/whisper/vad");
 }
 
 TEST(ChatbotConfig, ParameterOverridesAreApplied) {
@@ -60,7 +64,12 @@ TEST(ChatbotConfig, ParameterOverridesAreApplied) {
        rclcpp::Parameter("memory.service", "/embeddings/generate"),
        rclcpp::Parameter("memory.retrieve_k", 5),
        rclcpp::Parameter("memory.min_similarity", 0.25),
-       rclcpp::Parameter("memory.max_entries", 42)});
+       rclcpp::Parameter("memory.max_entries", 42),
+       rclcpp::Parameter("backchannel.enabled", true),
+       rclcpp::Parameter("backchannel.phrases",
+                         std::vector<std::string>{"mmm", "right"}),
+       rclcpp::Parameter("backchannel.interval", 0.75),
+       rclcpp::Parameter("backchannel.vad_topic", "/custom/vad")});
 
   auto node =
       std::make_shared<rclcpp::Node>("chatbot_config_override_test", options);
@@ -83,6 +92,12 @@ TEST(ChatbotConfig, ParameterOverridesAreApplied) {
   EXPECT_EQ(config.memory_retrieve_k, 5);
   EXPECT_DOUBLE_EQ(config.memory_min_similarity, 0.25);
   EXPECT_EQ(config.memory_max_entries, 42);
+  EXPECT_TRUE(config.backchannel_enabled);
+  ASSERT_EQ(config.backchannel_phrases.size(), 2u);
+  EXPECT_EQ(config.backchannel_phrases[0], "mmm");
+  EXPECT_EQ(config.backchannel_phrases[1], "right");
+  EXPECT_DOUBLE_EQ(config.backchannel_interval, 0.75);
+  EXPECT_EQ(config.backchannel_vad_topic, "/custom/vad");
 }
 
 TEST(ChatbotConfig, LoadsSystemPromptFromFile) {

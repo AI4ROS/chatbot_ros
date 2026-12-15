@@ -25,6 +25,7 @@
 #include <rclcpp_action/rclcpp_action.hpp>
 
 #include "audio_common_msgs/action/tts.hpp"
+#include "chatbot_ros/backchannel_controller.hpp"
 #include "chatbot_ros/conversation_history.hpp"
 #include "chatbot_ros/echo_guard.hpp"
 #include "chatbot_ros/embedding_memory.hpp"
@@ -38,10 +39,12 @@ class SpeakResponseState : public yasmin::State {
 public:
   using FinishedCallback = std::function<void()>;
 
-  explicit SpeakResponseState(SpeechPipeline::SharedPtr pipeline,
-                              EchoGuard::SharedPtr echo_guard = nullptr,
-                              ConversationHistory::SharedPtr history = nullptr,
-                              EmbeddingMemory::SharedPtr memory = nullptr);
+  explicit SpeakResponseState(
+      SpeechPipeline::SharedPtr pipeline,
+      EchoGuard::SharedPtr echo_guard = nullptr,
+      ConversationHistory::SharedPtr history = nullptr,
+      EmbeddingMemory::SharedPtr memory = nullptr,
+      BackchannelController::SharedPtr backchannel = nullptr);
 
   /// Callback invoked whenever the response cycle ends (success, abort or
   /// cancel). Used to stop the concurrent interrupt listener.
@@ -70,6 +73,7 @@ private:
   EchoGuard::SharedPtr echo_guard_;
   ConversationHistory::SharedPtr history_;
   EmbeddingMemory::SharedPtr memory_;
+  BackchannelController::SharedPtr backchannel_;
   FinishedCallback on_finished_;
   rclcpp::Node::SharedPtr node_;
   rclcpp_action::Client<audio_common_msgs::action::TTS>::SharedPtr tts_client_;
