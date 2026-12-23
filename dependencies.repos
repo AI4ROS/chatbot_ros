@@ -2,7 +2,7 @@ repositories:
   yasmin:
     type: git
     url: https://github.com/uleroboticsgroup/yasmin
-    version: tags/6.1.4
+    version: tags/6.1.5
   audio_common:
     type: git
     url: https://github.com/mgonzs13/audio_common
@@ -14,7 +14,7 @@ repositories:
   whisper_ros:
     type: git
     url: https://github.com/mgonzs13/whisper_ros
-    version: tags/4.0.14
+    version: tags/4.0.15
   piper_ros:
     type: git
     url: https://github.com/mgonzs13/piper_ros
