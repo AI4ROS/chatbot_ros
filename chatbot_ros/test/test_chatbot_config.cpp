@@ -40,6 +40,7 @@ TEST(ChatbotConfig, DefaultsMatchParameterDefaults) {
   EXPECT_EQ(config.history_max_turns, 8);
   EXPECT_DOUBLE_EQ(config.interrupt_similarity_threshold, 0.8);
   EXPECT_FALSE(config.interrupt_always_words.empty());
+  EXPECT_EQ(config.interrupt_vad_started_topic, "/tinyasr/vad_started");
   EXPECT_FALSE(config.backchannel_enabled);
   EXPECT_FALSE(config.backchannel_phrases.empty());
   EXPECT_DOUBLE_EQ(config.backchannel_interval, 2.0);
@@ -60,6 +61,8 @@ TEST(ChatbotConfig, ParameterOverridesAreApplied) {
        rclcpp::Parameter("interrupt.similarity_threshold", 0.5),
        rclcpp::Parameter("interrupt.always_words",
                          std::vector<std::string>{"halt", "freeze"}),
+       rclcpp::Parameter("interrupt.vad_started_topic",
+                         "/custom/vad_started"),
        rclcpp::Parameter("memory.enabled", true),
        rclcpp::Parameter("memory.service", "/embeddings/generate"),
        rclcpp::Parameter("memory.retrieve_k", 5),
@@ -87,6 +90,7 @@ TEST(ChatbotConfig, ParameterOverridesAreApplied) {
   ASSERT_EQ(config.interrupt_always_words.size(), 2u);
   EXPECT_EQ(config.interrupt_always_words[0], "halt");
   EXPECT_EQ(config.interrupt_always_words[1], "freeze");
+  EXPECT_EQ(config.interrupt_vad_started_topic, "/custom/vad_started");
   EXPECT_TRUE(config.memory_enabled);
   EXPECT_EQ(config.memory_service, "/embeddings/generate");
   EXPECT_EQ(config.memory_retrieve_k, 5);

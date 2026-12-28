@@ -60,6 +60,10 @@
         - "pause"
         - "enough"
         - "no"
+      # Silero VAD publishes on this topic as soon as speech starts. It is
+      # used to cancel the response at speech onset instead of waiting for
+      # the transcription.
+      vad_started_topic: "/tinyasr/vad_started"
 
     # Backchannels: short phrases ("mmm", "uh-huh") spoken from the moment the
     # user stops speaking until the first response sentence is ready for TTS.

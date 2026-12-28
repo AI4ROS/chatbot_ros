@@ -44,7 +44,13 @@ InterruptListeningState::InterruptListeningState(
           std::bind(&InterruptListeningState::result_handler, this,
                     std::placeholders::_1, std::placeholders::_2)),
       config_(config), echo_guard_(std::move(echo_guard)),
-      filter_(config.stt_ignored_phrases) {}
+      filter_(config.stt_ignored_phrases) {
+  this->speech_started_subscription_ =
+      this->node_->create_subscription<std_msgs::msg::Empty>(
+          this->config_.interrupt_vad_started_topic, 10,
+          std::bind(&InterruptListeningState::speech_started_callback, this,
+                    std::placeholders::_1));
+}
 
 void InterruptListeningState::set_interrupt_callback(
     InterruptCallback callback) {
@@ -58,6 +64,28 @@ void InterruptListeningState::stop() {
 
 void InterruptListeningState::reset_for_new_cycle() {
   this->stop_requested_.store(false);
+  this->interrupt_callback_invoked_.store(false);
+}
+
+void InterruptListeningState::speech_started_callback(
+    const std_msgs::msg::Empty::SharedPtr message) {
+  (void)message;
+  if (!this->listening_.load() || this->stop_requested_.load() ||
+      this->is_canceled()) {
+    return;
+  }
+  RCLCPP_INFO(this->node_->get_logger(),
+              "User speech started, canceling response early");
+  this->request_interrupt();
+}
+
+void InterruptListeningState::request_interrupt() {
+  if (this->interrupt_callback_invoked_.exchange(true)) {
+    return;
+  }
+  if (this->interrupt_callback_) {
+    this->interrupt_callback_();
+  }
 }
 
 tinyasr_msgs::action::STT::Goal InterruptListeningState::create_goal_handler(
@@ -79,6 +107,18 @@ std::string InterruptListeningState::result_handler(
 std::string
 InterruptListeningState::execute(yasmin::Blackboard::SharedPtr blackboard) {
   int failures = 0;
+
+  // Speech-start events only apply while this state is listening. The
+  // subscription stays alive for the lifetime of the state, so ignore events
+  // from other phases of the conversation.
+  struct ListeningGuard {
+    explicit ListeningGuard(std::atomic<bool> &listening)
+        : listening(listening) {
+      this->listening.store(true);
+    }
+    ~ListeningGuard() { this->listening.store(false); }
+    std::atomic<bool> &listening;
+  } listening_guard(this->listening_);
 
   while (true) {
     if (this->stop_requested_.load() || this->is_canceled()) {
@@ -129,9 +169,9 @@ InterruptListeningState::execute(yasmin::Blackboard::SharedPtr blackboard) {
     RCLCPP_INFO(this->node_->get_logger(), "User interrupted with: '%s'",
                 transcript.c_str());
     blackboard->set<std::string>("stt", transcript);
-    if (this->interrupt_callback_) {
-      this->interrupt_callback_();
-    }
+    // If no speech-start event arrived (for example when the VAD is from an
+    // older version), still cancel here once the transcript is available.
+    this->request_interrupt();
     return yasmin_ros::basic_outcomes::SUCCEED;
   }
 }

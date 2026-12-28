@@ -19,6 +19,7 @@
 #include <cstdlib>
 #include <deque>
 #include <functional>
+#include <future>
 #include <memory>
 #include <mutex>
 #include <string>
@@ -42,6 +43,7 @@
 #include "chatbot_ros/states/generate_chat_completions_state.hpp"
 #include "chatbot_ros/states/listening_fsm.hpp"
 #include "chatbot_ros/states/speech_pipeline.hpp"
+#include "std_msgs/msg/empty.hpp"
 #include "std_msgs/msg/float32_multi_array.hpp"
 #include "yasmin/blackboard.hpp"
 #include "yasmin_ros/basic_outcomes.hpp"
@@ -567,6 +569,76 @@ TEST_F(ChatbotFsmTest, RespondingConcurrenceReportsInterruption) {
     std::this_thread::sleep_for(20ms);
   }
   EXPECT_GE(generate_server->get_canceled_count(), 1);
+}
+
+TEST_F(ChatbotFsmTest, RespondingConcurrenceCancelsOnSpeechStartBeforeTranscript) {
+  // The TTS server keeps "speaking" until the interaction is canceled.
+  auto tts_server = this->make_tts_server(10s);
+  // Hold the STT result until the test releases it. The response must already
+  // be canceled by the VAD speech-start event before any transcript exists.
+  std::atomic<bool> release_transcript{false};
+  auto stt_server = this->make_stt_server(
+      std::vector<std::string>{"new request"}, 0ms,
+      [&release_transcript]() { return release_transcript.load(); });
+  const std::string sentence =
+      "Once upon a time there was a little robot in a factory.";
+  auto generate_server = this->make_generate_server(
+      std::vector<std::string>(10, sentence), sentence, false);
+
+  auto pipeline = std::make_shared<chatbot_ros::SpeechPipeline>();
+  auto concurrence = chatbot_ros::create_responding_concurrence(pipeline);
+
+  auto blackboard = yasmin::Blackboard::make_shared();
+  blackboard->set<std::string>("stt", "tell me a long story");
+  auto outcome_future = std::async(
+      std::launch::async,
+      [&concurrence, &blackboard]() { return (*concurrence)(blackboard); });
+  // Declared after the future so it releases the STT gate before the future
+  // waits for the worker thread if an assertion exits early.
+  struct ReleaseGuard {
+    explicit ReleaseGuard(std::atomic<bool> &flag) : flag(flag) {}
+    ~ReleaseGuard() { this->flag.store(true); }
+    std::atomic<bool> &flag;
+  } release_guard(release_transcript);
+
+  bool speaking_started = false;
+  for (int i = 0; i < 150 && !speaking_started; i++) {
+    speaking_started = !tts_server->get_spoken_texts().empty();
+    if (!speaking_started) {
+      std::this_thread::sleep_for(20ms);
+    }
+  }
+  ASSERT_TRUE(speaking_started);
+
+  auto speech_start_publisher =
+      this->server_node_->create_publisher<std_msgs::msg::Empty>(
+          "/tinyasr/vad_started", 10);
+  for (int i = 0; i < 100 &&
+                  this->server_node_->count_subscribers(
+                      "/tinyasr/vad_started") == 0;
+       i++) {
+    std::this_thread::sleep_for(20ms);
+  }
+  EXPECT_GT(this->server_node_->count_subscribers("/tinyasr/vad_started"), 0u);
+  speech_start_publisher->publish(std_msgs::msg::Empty());
+
+  bool canceled_before_transcript = false;
+  for (int i = 0; i < 100; i++) {
+    if (tts_server->get_canceled_count() > 0 &&
+        generate_server->get_canceled_count() > 0) {
+      canceled_before_transcript = true;
+      break;
+    }
+    std::this_thread::sleep_for(20ms);
+  }
+
+  release_transcript.store(true);
+  const std::string outcome = outcome_future.get();
+
+  EXPECT_TRUE(canceled_before_transcript);
+  EXPECT_EQ(outcome, chatbot_ros::INTERRUPTED_OUTCOME);
+  ASSERT_TRUE(blackboard->contains("stt"));
+  EXPECT_EQ(blackboard->get<std::string>("stt"), "new request");
 }
 
 TEST_F(ChatbotFsmTest, RespondingConcurrenceDoesNotCommitInterruptedResponse) {

@@ -47,6 +47,12 @@ void SpeakResponseState::set_on_finished(FinishedCallback callback) {
 }
 
 void SpeakResponseState::notify_finished() {
+  // When the user interrupted, the listener must stay active until the STT
+  // action returns the transcript of the new request. Only normal completion,
+  // abort, or external cancellation stops it.
+  if (this->interrupted_.load()) {
+    return;
+  }
   if (this->on_finished_) {
     this->on_finished_();
   }

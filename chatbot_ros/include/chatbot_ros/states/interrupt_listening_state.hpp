@@ -19,6 +19,9 @@
 #include <functional>
 #include <string>
 
+#include <rclcpp/rclcpp.hpp>
+#include <std_msgs/msg/empty.hpp>
+
 #include "chatbot_ros/chatbot_config.hpp"
 #include "chatbot_ros/echo_guard.hpp"
 #include "chatbot_ros/text/transcript_filter.hpp"
@@ -29,9 +32,11 @@
 namespace chatbot_ros {
 
 /// Listens for user speech while the chatbot is generating and speaking a
-/// response. When a real utterance is recognized (not noise and not an
-/// echo of the robot's own voice) it is written to the `stt` blackboard
-/// key and the interruption callback cancels the ongoing response.
+/// response. A VAD speech-start event cancels the ongoing response early,
+/// before the transcription is ready. When a real utterance is recognized
+/// (not noise and not an echo of the robot's own voice) it is written to the
+/// `stt` blackboard key and the state finishes so the new request can be
+/// answered.
 class InterruptListeningState
     : public yasmin_ros::ActionState<tinyasr_msgs::action::STT> {
 public:
@@ -60,11 +65,21 @@ private:
   result_handler(yasmin::Blackboard::SharedPtr blackboard,
                  tinyasr_msgs::action::STT::Result::SharedPtr result);
 
+  /// Handles a VAD speech-start event from the audio front end.
+  void speech_started_callback(const std_msgs::msg::Empty::SharedPtr message);
+
+  /// Invokes the interruption callback at most once per response cycle.
+  void request_interrupt();
+
   ChatbotConfig config_;
   EchoGuard::SharedPtr echo_guard_;
   text::TranscriptFilter filter_;
   InterruptCallback interrupt_callback_;
+  rclcpp::Subscription<std_msgs::msg::Empty>::SharedPtr
+      speech_started_subscription_;
   std::atomic<bool> stop_requested_{false};
+  std::atomic<bool> listening_{false};
+  std::atomic<bool> interrupt_callback_invoked_{false};
   std::string last_transcript_;
 };
 

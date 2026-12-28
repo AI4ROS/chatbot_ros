@@ -7,6 +7,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 find_package(ament_cmake REQUIRED)
 find_package(rclcpp REQUIRED)
 find_package(rclcpp_action REQUIRED)
+find_package(std_msgs REQUIRED)
 find_package(yasmin REQUIRED)
 find_package(yasmin_ros REQUIRED)
 find_package(yasmin_viewer REQUIRED)
@@ -40,6 +41,7 @@ target_include_directories(chatbot_ros_lib PUBLIC
 target_link_libraries(chatbot_ros_lib PUBLIC
   rclcpp::rclcpp
   rclcpp_action::rclcpp_action
+  ${std_msgs_TARGETS}
   yasmin::yasmin
   yasmin_ros::yasmin_ros
   yasmin_viewer::yasmin_viewer
@@ -91,7 +93,7 @@ if(BUILD_TESTING)
 endif()
 
 ament_export_targets(export_chatbot_ros_lib HAS_LIBRARY_TARGET)
-ament_export_dependencies(rclcpp rclcpp_action yasmin yasmin_ros yasmin_viewer
-  audio_common_msgs llama_msgs tinyasr_msgs nlohmann_json)
+ament_export_dependencies(rclcpp rclcpp_action std_msgs yasmin yasmin_ros
+  yasmin_viewer audio_common_msgs llama_msgs tinyasr_msgs nlohmann_json)
 
 ament_package()

@@ -129,6 +129,9 @@ ChatbotConfig ChatbotConfig::from_node(const rclcpp::Node::SharedPtr &node) {
                              config.interrupt_similarity_threshold);
   config.interrupt_always_words = declare_or_get<std::vector<std::string>>(
       node, "interrupt.always_words", config.interrupt_always_words);
+  config.interrupt_vad_started_topic =
+      declare_or_get<std::string>(node, "interrupt.vad_started_topic",
+                                  config.interrupt_vad_started_topic);
 
   config.backchannel_enabled = declare_or_get<bool>(node, "backchannel.enabled",
                                                     config.backchannel_enabled);

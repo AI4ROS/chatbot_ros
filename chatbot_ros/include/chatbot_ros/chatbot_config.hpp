@@ -66,6 +66,10 @@ struct ChatbotConfig {
   /// appear in a short transcription (e.g. "stop").
   std::vector<std::string> interrupt_always_words;
 
+  /// Topic where Silero VAD publishes a message as soon as speech starts.
+  /// Used to cancel the response before the transcription is available.
+  std::string interrupt_vad_started_topic{"/tinyasr/vad_started"};
+
   /// Enable short spoken backchannels while the user's speech is being
   /// transcribed and the first response sentence is being generated.
   bool backchannel_enabled{false};

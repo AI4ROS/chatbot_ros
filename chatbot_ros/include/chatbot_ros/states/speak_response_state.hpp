@@ -46,8 +46,10 @@ public:
       EmbeddingMemory::SharedPtr memory = nullptr,
       BackchannelController::SharedPtr backchannel = nullptr);
 
-  /// Callback invoked whenever the response cycle ends (success, abort or
-  /// cancel). Used to stop the concurrent interrupt listener.
+  /// Callback invoked when the response cycle ends without an interruption
+  /// (success, abort or external cancel). Used to stop the concurrent
+  /// interrupt listener; an interrupted response leaves it listening for the
+  /// transcript of the new request.
   void set_on_finished(FinishedCallback callback);
 
   /// Stops speaking immediately because the user interrupted.
