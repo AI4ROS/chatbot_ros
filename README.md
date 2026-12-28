@@ -23,10 +23,12 @@
 ## Dependencies
 
 - [yasmin](https://github.com/uleroboticsgroup/yasmin)[[6.1.5](https://github.com/uleroboticsgroup/yasmin/releases/tag/6.1.5)]
-- [audio_common](https://github.com/mgonzs13/audio_common)[[4.1.0](https://github.com/mgonzs13/audio_common/releases/tag/4.1.0)]
-- [llama_ros](https://github.com/mgonzs13/llama_ros)[[6.2.8](https://github.com/mgonzs13/llama_ros/releases/tag/6.2.8)]
-- [tinyasr_ros](https://github.com/AI4ROS/tinyasr_ros)[[1.0.0](https://github.com/AI4ROS/tinyasr_ros/releases/tag/1.0.0)]
-- [piper_ros](https://github.com/mgonzs13/piper_ros)[[2.0.8](https://github.com/mgonzs13/piper_ros/releases/tag/2.0.8)]
+- [audio_common](https://github.com/AI4ROS/audio_common)[[4.1.0](https://github.com/AI4ROS/audio_common/releases/tag/4.1.0)]
+- [huggingface_hub_cpp](https://github.com/AI4ROS/huggingface_hub_cpp)[[1.1.7](https://github.com/AI4ROS/huggingface_hub_cpp/releases/tag/1.1.7)]
+- [silero_vad_ros](https://github.com/AI4ROS/silero_vad_ros)[[1.0.2](https://github.com/AI4ROS/silero_vad_ros/releases/tag/1.0.2)]
+- [llama_ros](https://github.com/AI4ROS/llama_ros)[[6.2.8](https://github.com/AI4ROS/llama_ros/releases/tag/6.2.8)]
+- [tinyasr_ros](https://github.com/AI4ROS/tinyasr_ros)[[1.0.2](https://github.com/AI4ROS/tinyasr_ros/releases/tag/1.0.2)]
+- [piper_ros](https://github.com/AI4ROS/piper_ros)[[3.0.0](https://github.com/AI4ROS/piper_ros/releases/tag/3.0.0)]
 
 ## Installation
 
