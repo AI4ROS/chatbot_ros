@@ -14,11 +14,11 @@ repositories:
   tinyasr_ros:
     type: git
     url: https://github.com/AI4ROS/tinyasr_ros
-    version: tags/1.0.2
+    version: tags/1.1.0
   silero_vad_ros:
     type: git
     url: https://github.com/AI4ROS/silero_vad_ros.git
-    version: tags/1.2.0
+    version: tags/1.1.0
   huggingface_hub_cpp:
     type: git
     url: https://github.com/AI4ROS/huggingface-hub-cpp.git
