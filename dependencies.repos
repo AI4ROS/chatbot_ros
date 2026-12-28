@@ -11,10 +11,18 @@ repositories:
     type: git
     url: https://github.com/mgonzs13/llama_ros
     version: tags/6.2.7
-  whisper_ros:
+  tinyasr_ros:
     type: git
-    url: https://github.com/mgonzs13/whisper_ros
-    version: tags/4.0.15
+    url: https://github.com/AI4ROS/tinyasr_ros
+    version: tags/1.0.0
+  silero_vad_ros:
+    type: git
+    url: https://github.com/AI4ROS/silero_vad_ros.git
+    version: tags/1.0.0
+  huggingface_hub_cpp:
+    type: git
+    url: https://github.com/AI4ROS/huggingface-hub-cpp.git
+    version: tags/1.1.6
   piper_ros:
     type: git
     url: https://github.com/mgonzs13/piper_ros

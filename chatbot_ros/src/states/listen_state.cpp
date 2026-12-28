@@ -34,8 +34,8 @@ constexpr auto kRejectedRetryDelay = 150ms;
 
 ListenState::ListenState(const ChatbotConfig &config,
                          BackchannelController::SharedPtr backchannel)
-    : yasmin_ros::ActionState<whisper_msgs::action::STT>(
-          "/whisper/listen",
+    : yasmin_ros::ActionState<tinyasr_msgs::action::STT>(
+          "/tinyasr/listen",
           std::bind(&ListenState::create_goal_handler, this,
                     std::placeholders::_1),
           yasmin::Outcomes{},
@@ -55,15 +55,15 @@ std::string ListenState::execute(yasmin::Blackboard::SharedPtr blackboard) {
   std::string outcome = yasmin_ros::basic_outcomes::ABORT;
   for (int attempt = 0; attempt <= kMaxRejectedRetries; attempt++) {
     outcome =
-        yasmin_ros::ActionState<whisper_msgs::action::STT>::execute(blackboard);
+        yasmin_ros::ActionState<tinyasr_msgs::action::STT>::execute(blackboard);
     if (outcome != yasmin_ros::basic_outcomes::ABORT || this->is_canceled()) {
       break;
     }
-    // The whisper server rejects new goals while it is still finishing the
+    // The TinyASR server rejects new goals while it is still finishing the
     // cancellation of the previous one, which happens right after the user
     // interrupted the robot. Retry shortly before giving up.
     RCLCPP_DEBUG(this->node_->get_logger(),
-                 "Whisper rejected the goal, retrying (%d/%d)", attempt + 1,
+                 "TinyASR rejected the goal, retrying (%d/%d)", attempt + 1,
                  kMaxRejectedRetries);
     std::this_thread::sleep_for(kRejectedRetryDelay);
   }
@@ -75,17 +75,17 @@ std::string ListenState::execute(yasmin::Blackboard::SharedPtr blackboard) {
   return outcome;
 }
 
-whisper_msgs::action::STT::Goal
+tinyasr_msgs::action::STT::Goal
 ListenState::create_goal_handler(yasmin::Blackboard::SharedPtr blackboard) {
   (void)blackboard;
-  whisper_msgs::action::STT::Goal goal;
+  tinyasr_msgs::action::STT::Goal goal;
   goal.prompt = this->config_.stt_prompt;
   return goal;
 }
 
 std::string ListenState::result_handler(
     yasmin::Blackboard::SharedPtr blackboard,
-    whisper_msgs::action::STT::Result::SharedPtr result) {
+    tinyasr_msgs::action::STT::Result::SharedPtr result) {
   const std::string transcript =
       this->filter_.clean_or_empty(result->transcription.text);
   if (transcript != result->transcription.text) {

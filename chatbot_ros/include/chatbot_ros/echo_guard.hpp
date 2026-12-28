@@ -25,7 +25,7 @@ namespace chatbot_ros {
 
 /// Keeps the sentences the robot is speaking so transcriptions of the
 /// robot's own voice (picked up by the microphone and transcribed by
-/// Whisper) can be told apart from real user interruptions.
+/// TinyASR) can be told apart from real user interruptions.
 ///
 /// A transcription is considered an echo when it covers most of a recently
 /// spoken sentence, in order. While the robot is speaking, short fragments

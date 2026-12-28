@@ -36,8 +36,8 @@ constexpr auto kNoiseRetryDelay = 100ms;
 
 InterruptListeningState::InterruptListeningState(
     const ChatbotConfig &config, EchoGuard::SharedPtr echo_guard)
-    : yasmin_ros::ActionState<whisper_msgs::action::STT>(
-          "/whisper/listen",
+    : yasmin_ros::ActionState<tinyasr_msgs::action::STT>(
+          "/tinyasr/listen",
           std::bind(&InterruptListeningState::create_goal_handler, this,
                     std::placeholders::_1),
           yasmin::Outcomes{},
@@ -60,17 +60,17 @@ void InterruptListeningState::reset_for_new_cycle() {
   this->stop_requested_.store(false);
 }
 
-whisper_msgs::action::STT::Goal InterruptListeningState::create_goal_handler(
+tinyasr_msgs::action::STT::Goal InterruptListeningState::create_goal_handler(
     yasmin::Blackboard::SharedPtr blackboard) {
   (void)blackboard;
-  whisper_msgs::action::STT::Goal goal;
+  tinyasr_msgs::action::STT::Goal goal;
   goal.prompt = this->config_.stt_prompt;
   return goal;
 }
 
 std::string InterruptListeningState::result_handler(
     yasmin::Blackboard::SharedPtr blackboard,
-    whisper_msgs::action::STT::Result::SharedPtr result) {
+    tinyasr_msgs::action::STT::Result::SharedPtr result) {
   (void)blackboard;
   this->last_transcript_ = result->transcription.text;
   return yasmin_ros::basic_outcomes::SUCCEED;
@@ -86,7 +86,7 @@ InterruptListeningState::execute(yasmin::Blackboard::SharedPtr blackboard) {
     }
 
     const std::string outcome =
-        yasmin_ros::ActionState<whisper_msgs::action::STT>::execute(blackboard);
+        yasmin_ros::ActionState<tinyasr_msgs::action::STT>::execute(blackboard);
 
     if (outcome != yasmin_ros::basic_outcomes::SUCCEED) {
       if (this->stop_requested_.load() || this->is_canceled()) {

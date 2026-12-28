@@ -14,7 +14,7 @@
     <depend>yasmin_viewer</depend>
     <depend>audio_common_msgs</depend>
     <depend>llama_msgs</depend>
-    <depend>whisper_msgs</depend>
+    <depend>tinyasr_msgs</depend>
     <depend>nlohmann_json</depend>
     <test_depend>ament_cmake_gtest</test_depend>
     <export>

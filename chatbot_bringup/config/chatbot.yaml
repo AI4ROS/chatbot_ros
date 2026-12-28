@@ -18,10 +18,10 @@
 
     # Speech recognition.
     stt:
-      # Initial prompt passed to Whisper for every request.
+      # Initial prompt passed to TinyASR for every request.
       prompt: ""
       # Transcriptions that are discarded because they are just noise or
-      # Whisper hallucinations rather than real speech.
+      # common speech-recognition hallucinations rather than real speech.
       ignored_phrases:
         - "thank you for watching"
         - "thanks for watching"
@@ -63,7 +63,7 @@
 
     # Backchannels: short phrases ("mmm", "uh-huh") spoken from the moment the
     # user stops speaking until the first response sentence is ready for TTS.
-    # They fill the silence while Whisper transcribes and the LLM generates the
+    # They fill the silence while TinyASR transcribes and the LLM generates the
     # first tokens. The VAD topic carries Silero VAD utterances; a message
     # marks the end of the user's speech and starts the backchannel.
     backchannel:
@@ -74,7 +74,7 @@
         - "let me think"
       # Seconds between phrases while the response is still not ready.
       interval: 2.0
-      vad_topic: "/whisper/vad"
+      vad_topic: "/tinyasr/vad"
 
     # Long-term memory (retrieval augmented generation). Requires a second
     # llama_ros node running an embedding model; launch it with

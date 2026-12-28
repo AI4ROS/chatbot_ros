@@ -24,9 +24,9 @@
 
 - [yasmin](https://github.com/uleroboticsgroup/yasmin)[[6.1.5](https://github.com/uleroboticsgroup/yasmin/releases/tag/6.1.5)]
 - [audio_common](https://github.com/mgonzs13/audio_common)[[4.1.0](https://github.com/mgonzs13/audio_common/releases/tag/4.1.0)]
-- [llama_ros](https://github.com/mgonzs13/llama_ros)[[6.2.7](https://github.com/mgonzs13/llama_ros/releases/tag/6.2.7)]
-- [whisper_ros](https://github.com/mgonzs13/whisper_ros)[[4.0.15](https://github.com/mgonzs13/whisper_ros/releases/tag/4.0.15)]
-- [piper_ros](https://github.com/mgonzs13/piper_ros)[[2.0.7](https://github.com/mgonzs13/piper_ros/releases/tag/2.0.7)]
+- [llama_ros](https://github.com/mgonzs13/llama_ros)[[6.2.8](https://github.com/mgonzs13/llama_ros/releases/tag/6.2.8)]
+- [tinyasr_ros](https://github.com/AI4ROS/tinyasr_ros)[[1.0.0](https://github.com/AI4ROS/tinyasr_ros/releases/tag/1.0.0)]
+- [piper_ros](https://github.com/mgonzs13/piper_ros)[[2.0.8](https://github.com/mgonzs13/piper_ros/releases/tag/2.0.8)]
 
 ## Installation
 
@@ -41,13 +41,15 @@ rosdep install --from-paths src --ignore-src -r -y
 colcon build --cmake-args -DGGML_CUDA=ON
 ```
 
+`tinyasr_vendor` builds a Rust static library, so the Rust toolchain (with edition 2024 support) must be installed before building.
+
 ## Usage
 
 ```shell
 ros2 launch chatbot_bringup chatbot.launch.py
 ```
 
-Launches Whisper (STT), llama_ros (LLM), Piper (TTS), the AEC node and the
+Launches TinyASR (STT), llama_ros (LLM), Piper (TTS), the AEC node and the
 chatbot.
 
 ## Features
@@ -61,11 +63,11 @@ The microphone is cleaned by `audio_aec/aec_node` before it reaches Silero VAD. 
 - `interrupt.similarity_threshold` (default `0.8`): lower it if the robot still interrupts itself; raise it if real interruptions are ignored.
 - `interrupt.always_words`: commands such as "stop", "wait" or "no" interrupt unless they are part of the sentence the robot is currently speaking, in which case they are treated as self-echo.
 
-The AEC tuning lives in [`chatbot_bringup/config/aec.yaml`](chatbot_bringup/config/aec.yaml), and its topics are wired with standard ROS 2 remappings in [`chatbot_bringup/launch/chatbot.launch.py`](chatbot_bringup/launch/chatbot.launch.py) (`audio`, `audio_reference` and `audio_clean` map to `/audio/in`, `/audio/played` and `/audio/clean`). The shipped config keeps the echo filter adapted between replies (`reference_timeout_ms: 30000`) instead of resetting after 500 ms of silence. `enable_noise_suppression` is enabled for the chatbot so the VAD does not fire on the room-noise floor when the robot is silent. If `mic_buffer_ms` is too small, echo remains at the start of each TTS burst; raise it (for example to 200) at the cost of extra output latency. The chatbot uses the same Silero VAD profile as the standalone `whisper_ros` defaults in [`chatbot_bringup/config/silero_vad.yaml`](chatbot_bringup/config/silero_vad.yaml) (`threshold: 0.5`, `min_silence_ms: 128`). With the AEC reference aligned by timestamp and noise suppression enabled, the original VAD settings accept a real user sample and do not self-interrupt. If self-interruption returns, raise the threshold toward `0.7`–`0.9`; if quiet user speech is missed, lower it. The chatbot launch exposes `aec_params_file`, `vad_audio_topic`, and `silero_vad_params_file`; their defaults select `aec.yaml`, `/audio/clean`, and the chatbot VAD profile.
+The AEC tuning lives in [`chatbot_bringup/config/aec.yaml`](chatbot_bringup/config/aec.yaml), and its topics are wired with standard ROS 2 remappings in [`chatbot_bringup/launch/chatbot.launch.py`](chatbot_bringup/launch/chatbot.launch.py) (`audio`, `audio_reference` and `audio_clean` map to `/audio/in`, `/audio/played` and `/audio/clean`). The shipped config keeps the echo filter adapted between replies (`reference_timeout_ms: 30000`) instead of resetting after 500 ms of silence. `enable_noise_suppression` is enabled for the chatbot so the VAD does not fire on the room-noise floor when the robot is silent. If `mic_buffer_ms` is too small, echo remains at the start of each TTS burst; raise it (for example to 200) at the cost of extra output latency. The chatbot Silero VAD profile lives in [`chatbot_bringup/config/silero_vad.yaml`](chatbot_bringup/config/silero_vad.yaml) (`threshold: 0.6`, `min_silence_ms: 512`, `speech_pad_ms: 32`). With the AEC reference aligned by timestamp and noise suppression enabled, these VAD settings accept a real user sample and do not self-interrupt. If self-interruption returns, raise the threshold toward `0.7`–`0.9`; if quiet user speech is missed, lower it. The chatbot launch exposes `aec_params_file`, `vad_audio_topic`, and `silero_vad_params_file`; their defaults select `aec.yaml`, `/audio/clean`, and the chatbot VAD profile.
 
 ### Backchannels
 
-Short phrases such as "mmm" or "uh-huh" can be spoken from the moment the user stops talking until the first response sentence is ready for TTS. This fills the silence while Whisper transcribes the user's speech and the LLM generates the first tokens. The backchannel starts when Silero VAD publishes the end of the user's utterance on `/whisper/vad`, repeats the configured phrases while the response is not ready, and stops as soon as the first sentence is handed to the TTS. The phrases are registered with the echo guard, so the interrupt listener does not mistake them for the user's own voice, and they are never added to the conversation history or long-term memory.
+Short phrases such as "mmm" or "uh-huh" can be spoken from the moment the user stops talking until the first response sentence is ready for TTS. This fills the silence while TinyASR transcribes the user's speech and the LLM generates the first tokens. The backchannel starts when Silero VAD publishes the end of the user's utterance on `/tinyasr/vad`, repeats the configured phrases while the response is not ready, and stops as soon as the first sentence is handed to the TTS. The phrases are registered with the echo guard, so the interrupt listener does not mistake them for the user's own voice, and they are never added to the conversation history or long-term memory.
 
 Enable it with:
 
@@ -90,7 +92,7 @@ This launches a second `llama_ros` node (`embedding.yaml`, bge-base-en-v1.5) in 
 
 - The system prompt is fully configurable and can be loaded from a file.
 - Responses are sanitized before being spoken: markdown (bold, lists, headings, code blocks, tables), emoji, links and other non-natural text are removed so the TTS only says natural language.
-- Whisper transcriptions are filtered: non-speech annotations such as `[BLANK_AUDIO]`, `(music)`, `♪ ... ♪` and hallucinated phrase ("Thank you for watching!") are discarded and the chatbot asks the user to repeat instead.
+- TinyASR transcriptions are filtered: non-speech annotations such as `[BLANK_AUDIO]`, `(music)`, `♪ ... ♪` and hallucinated phrase ("Thank you for watching!") are discarded and the chatbot asks the user to repeat instead.
 
 ## Configuration
 
@@ -102,7 +104,7 @@ All parameters live in [`chatbot_bringup/config/chatbot.yaml`](chatbot_bringup/c
 | `messages.system_prompt`         | string   | voice-oriented prompt            | System prompt sent with every request (empty disables it)            |
 | `messages.system_prompt_file`    | string   | `""`                             | Load the system prompt from this file when `system_prompt` is empty  |
 | `messages.retry_messages`        | string[] | 3 messages                       | Spoken in round-robin when no speech was recognized                  |
-| `stt.prompt`                     | string   | `""`                             | Initial prompt passed to Whisper                                     |
+| `stt.prompt`                     | string   | `""`                             | Initial prompt passed to TinyASR                                     |
 | `stt.ignored_phrases`            | string[] | hallucination phrases            | Transcriptions containing these are treated as noise                 |
 | `llm.temperature`                | double   | `0.4`                            | Sampling temperature for the chat completions                        |
 | `history.max_turns`              | int      | `8`                              | User/assistant turn pairs kept in the short-term memory              |
@@ -112,7 +114,7 @@ All parameters live in [`chatbot_bringup/config/chatbot.yaml`](chatbot_bringup/c
 | `backchannel.enabled`            | bool     | `false`                          | Speak short backchannels while transcribing and generating           |
 | `backchannel.phrases`            | string[] | mmm, uh-huh, let me think        | Phrases spoken in round-robin until the response is ready            |
 | `backchannel.interval`           | double   | `2.0`                            | Seconds between backchannel phrases                                  |
-| `backchannel.vad_topic`          | string   | `/whisper/vad`                   | VAD topic whose messages mark the end of the user's speech           |
+| `backchannel.vad_topic`          | string   | `/tinyasr/vad`                   | VAD topic whose messages mark the end of the user's speech           |
 | `memory.enabled`                 | bool     | `false`                          | Enable the embeddings-based long-term memory                         |
 | `memory.service`                 | string   | `/embedding/generate_embeddings` | Embeddings service used by the long-term memory                      |
 | `memory.storage_file`            | string   | `$HOME/.cache/chatbot_ros/...`   | JSON file where memories are persisted                               |
@@ -120,4 +122,4 @@ All parameters live in [`chatbot_bringup/config/chatbot.yaml`](chatbot_bringup/c
 | `memory.min_similarity`          | double   | `0.55`                           | Minimum cosine similarity for a memory to be retrieved               |
 | `memory.max_entries`             | int      | `512`                            | Maximum number of memories kept on disk                              |
 
-The language model and its context length are configured in [`chatbot_bringup/config/llama.yaml`](chatbot_bringup/config/llama.yaml). The acoustic echo canceller is configured in [`chatbot_bringup/config/aec.yaml`](chatbot_bringup/config/aec.yaml). The embedding model used by the long-term memory is configured in [`chatbot_bringup/config/embedding.yaml`](chatbot_bringup/config/embedding.yaml).
+The speech recognizer is configured in [`chatbot_bringup/config/tinyasr.yaml`](chatbot_bringup/config/tinyasr.yaml) and Silero VAD in [`chatbot_bringup/config/silero_vad.yaml`](chatbot_bringup/config/silero_vad.yaml). The language model and its context length are configured in [`chatbot_bringup/config/llama.yaml`](chatbot_bringup/config/llama.yaml). The acoustic echo canceller is configured in [`chatbot_bringup/config/aec.yaml`](chatbot_bringup/config/aec.yaml). The embedding model used by the long-term memory is configured in [`chatbot_bringup/config/embedding.yaml`](chatbot_bringup/config/embedding.yaml).

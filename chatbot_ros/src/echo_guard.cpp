@@ -55,8 +55,8 @@ bool EchoGuard::is_echo(const std::string &candidate, double threshold,
 
   // While the robot is speaking, a short fragment made only of words from
   // the current sentence is almost always its own voice. This catches
-  // Whisper fragments such as "Thanks." or "No, no." from the sentence being
-  // played, which are too short for the coverage test below.
+  // transcription fragments such as "Thanks." or "No, no." from the sentence
+  // being played, which are too short for the coverage test below.
   if (this->speaking_ && tokens.size() <= 3) {
     const bool all_in_current = std::all_of(
         tokens.begin(), tokens.end(),

@@ -12,7 +12,7 @@ find_package(yasmin_ros REQUIRED)
 find_package(yasmin_viewer REQUIRED)
 find_package(audio_common_msgs REQUIRED)
 find_package(llama_msgs REQUIRED)
-find_package(whisper_msgs REQUIRED)
+find_package(tinyasr_msgs REQUIRED)
 find_package(nlohmann_json REQUIRED)
 
 add_library(chatbot_ros_lib
@@ -46,7 +46,7 @@ target_link_libraries(chatbot_ros_lib PUBLIC
   nlohmann_json::nlohmann_json
   ${audio_common_msgs_TARGETS}
   ${llama_msgs_TARGETS}
-  ${whisper_msgs_TARGETS})
+  ${tinyasr_msgs_TARGETS})
 
 add_executable(chat_bot_node src/chat_bot_node.cpp)
 target_link_libraries(chat_bot_node chatbot_ros_lib)
@@ -92,6 +92,6 @@ endif()
 
 ament_export_targets(export_chatbot_ros_lib HAS_LIBRARY_TARGET)
 ament_export_dependencies(rclcpp rclcpp_action yasmin yasmin_ros yasmin_viewer
-  audio_common_msgs llama_msgs whisper_msgs nlohmann_json)
+  audio_common_msgs llama_msgs tinyasr_msgs nlohmann_json)
 
 ament_package()

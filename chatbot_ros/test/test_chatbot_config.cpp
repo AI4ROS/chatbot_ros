@@ -43,7 +43,7 @@ TEST(ChatbotConfig, DefaultsMatchParameterDefaults) {
   EXPECT_FALSE(config.backchannel_enabled);
   EXPECT_FALSE(config.backchannel_phrases.empty());
   EXPECT_DOUBLE_EQ(config.backchannel_interval, 2.0);
-  EXPECT_EQ(config.backchannel_vad_topic, "/whisper/vad");
+  EXPECT_EQ(config.backchannel_vad_topic, "/tinyasr/vad");
 }
 
 TEST(ChatbotConfig, ParameterOverridesAreApplied) {

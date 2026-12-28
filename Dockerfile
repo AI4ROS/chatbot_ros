@@ -14,6 +14,7 @@ RUN cd /root/ros2_ws/src && vcs import < dependencies.repos
 RUN source /opt/ros/${ROS_DISTRO}/setup.bash
 RUN apt-get update \
     && apt-get -y --quiet --no-install-recommends install \
+    curl \
     gcc \
     git \
     wget \
@@ -21,6 +22,13 @@ RUN apt-get update \
     python3 \
     python3-pip
 RUN rosdep update && rosdep install --from-paths src --ignore-src -r -y
+
+# install the Rust toolchain for tinyasr_vendor
+ENV RUSTUP_HOME=/usr/local/rustup
+ENV CARGO_HOME=/usr/local/cargo
+ENV PATH=/usr/local/cargo/bin:${PATH}
+RUN curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | \
+    sh -s -- -y --profile minimal --default-toolchain stable
 
 # colcon the ws
 FROM deps AS builder

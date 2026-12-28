@@ -41,11 +41,11 @@ struct ChatbotConfig {
   /// picked in round-robin order.
   std::vector<std::string> retry_messages;
 
-  /// Initial prompt passed to Whisper with every STT request.
+  /// Initial prompt passed to TinyASR with every STT request.
   std::string stt_prompt;
 
   /// Phrases (lower case) that are discarded when they show up as a
-  /// transcription, e.g. common Whisper hallucinations.
+  /// transcription, e.g. common speech-recognition hallucinations.
   std::vector<std::string> stt_ignored_phrases;
 
   /// Default sampling temperature for the chat completions.
@@ -79,7 +79,7 @@ struct ChatbotConfig {
 
   /// Topic carrying Silero VAD utterances; a message marks the end of the
   /// user's speech and starts the backchannel.
-  std::string backchannel_vad_topic{"/whisper/vad"};
+  std::string backchannel_vad_topic{"/tinyasr/vad"};
 
   /// Enable the embeddings-based long-term memory.
   bool memory_enabled{false};
@@ -112,7 +112,7 @@ const char *default_system_prompt();
 /// Default messages for a failed transcription attempt.
 std::vector<std::string> default_retry_messages();
 
-/// Default list of Whisper hallucination phrases to discard.
+/// Default list of speech-recognition hallucination phrases to discard.
 std::vector<std::string> default_stt_ignored_phrases();
 
 /// Default short backchannel phrases.

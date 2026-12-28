@@ -21,11 +21,11 @@
 namespace chatbot_ros {
 namespace text {
 
-/// Cleans up Whisper transcriptions that do not contain real speech.
+/// Cleans up ASR transcriptions that do not contain real speech.
 ///
-/// Whisper emits annotations like `[BLANK_AUDIO]`, `(music)`, `♪ ... ♪` or
-/// hallucinated phrases (`Thank you for watching!`) when it processes
-/// silence or noise. This filter removes those artifacts and reports
+/// Speech recognizers can emit annotations like `[BLANK_AUDIO]`, `(music)`,
+/// `♪ ... ♪` or hallucinated phrases (`Thank you for watching!`) when they
+/// process silence or noise. This filter removes those artifacts and reports
 /// whether anything speakable is left.
 class TranscriptFilter {
 public:

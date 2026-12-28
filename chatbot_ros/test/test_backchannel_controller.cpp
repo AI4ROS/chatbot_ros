@@ -134,7 +134,7 @@ protected:
       this->vad_publisher_ =
           this->server_node_
               ->create_publisher<std_msgs::msg::Float32MultiArray>(
-                  "/whisper/vad", 10);
+                  "/tinyasr/vad", 10);
     }
     std_msgs::msg::Float32MultiArray message;
     message.data = {0.0F, 0.0F};

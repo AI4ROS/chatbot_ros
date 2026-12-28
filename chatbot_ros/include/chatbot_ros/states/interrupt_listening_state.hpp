@@ -22,7 +22,7 @@
 #include "chatbot_ros/chatbot_config.hpp"
 #include "chatbot_ros/echo_guard.hpp"
 #include "chatbot_ros/text/transcript_filter.hpp"
-#include "whisper_msgs/action/stt.hpp"
+#include "tinyasr_msgs/action/stt.hpp"
 #include "yasmin/blackboard.hpp"
 #include "yasmin_ros/action_state.hpp"
 
@@ -33,7 +33,7 @@ namespace chatbot_ros {
 /// echo of the robot's own voice) it is written to the `stt` blackboard
 /// key and the interruption callback cancels the ongoing response.
 class InterruptListeningState
-    : public yasmin_ros::ActionState<whisper_msgs::action::STT> {
+    : public yasmin_ros::ActionState<tinyasr_msgs::action::STT> {
 public:
   using InterruptCallback = std::function<void()>;
 
@@ -53,12 +53,12 @@ public:
   std::string execute(yasmin::Blackboard::SharedPtr blackboard) override;
 
 private:
-  whisper_msgs::action::STT::Goal
+  tinyasr_msgs::action::STT::Goal
   create_goal_handler(yasmin::Blackboard::SharedPtr blackboard);
 
   std::string
   result_handler(yasmin::Blackboard::SharedPtr blackboard,
-                 whisper_msgs::action::STT::Result::SharedPtr result);
+                 tinyasr_msgs::action::STT::Result::SharedPtr result);
 
   ChatbotConfig config_;
   EchoGuard::SharedPtr echo_guard_;

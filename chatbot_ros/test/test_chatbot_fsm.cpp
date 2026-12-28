@@ -32,7 +32,7 @@
 
 #include "audio_common_msgs/action/tts.hpp"
 #include "llama_msgs/action/generate_chat_completions.hpp"
-#include "whisper_msgs/action/stt.hpp"
+#include "tinyasr_msgs/action/stt.hpp"
 
 #include "chatbot_ros/backchannel_controller.hpp"
 #include "chatbot_ros/chat_bot.hpp"
@@ -50,7 +50,7 @@
 
 using namespace std::chrono_literals;
 using TTS = audio_common_msgs::action::TTS;
-using STT = whisper_msgs::action::STT;
+using STT = tinyasr_msgs::action::STT;
 using GenerateChatCompletions = llama_msgs::action::GenerateChatCompletions;
 
 class StubTtsServer {
@@ -125,7 +125,7 @@ public:
     this->group_ =
         node->create_callback_group(rclcpp::CallbackGroupType::Reentrant);
     this->server_ = rclcpp_action::create_server<STT>(
-        node, "/whisper/listen",
+        node, "/tinyasr/listen",
         [this](const rclcpp_action::GoalUUID &,
                std::shared_ptr<const STT::Goal>) {
           if (this->rejections_left_ > 0) {
@@ -414,7 +414,7 @@ TEST_F(ChatbotFsmTest, ListenFsmFiltersNoiseTranscriptions) {
 }
 
 TEST_F(ChatbotFsmTest, ListenFsmRecoversFromRejectedGoals) {
-  // The whisper server rejects a goal while it finishes canceling the
+  // The TinyASR server rejects a goal while it finishes canceling the
   // previous one (which happens right after an interruption).
   auto tts_server = this->make_tts_server();
   auto stt_server =
@@ -596,7 +596,7 @@ TEST_F(ChatbotFsmTest, RespondingConcurrenceDoesNotCommitInterruptedResponse) {
 }
 
 TEST_F(ChatbotFsmTest, RespondingConcurrenceIgnoresOwnVoiceEcho) {
-  // The robot speaks and the microphone picks it up: Whisper transcribes
+  // The robot speaks and the microphone picks it up: TinyASR transcribes
   // the robot's own sentence. That must not interrupt the response.
   const std::string sentence =
       "Once upon a time there was a little robot in a factory.";
@@ -683,7 +683,7 @@ TEST_F(ChatbotFsmTest, RespondingConcurrenceStopsBackchannelBeforeResponse) {
 
   auto vad_publisher =
       this->server_node_->create_publisher<std_msgs::msg::Float32MultiArray>(
-          "/whisper/vad", 10);
+          "/tinyasr/vad", 10);
   controller->arm();
   // A VAD message marks the end of the user's utterance.
   for (int i = 0; i < 60 && tts_server->get_spoken_texts().empty(); i++) {

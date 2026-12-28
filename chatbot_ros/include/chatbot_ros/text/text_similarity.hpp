@@ -35,7 +35,7 @@ double similarity(const std::string &candidate, const std::string &reference);
 /// `candidate` words that also appear in `reference` in the same order.
 ///
 /// Unlike `similarity`, word order matters and extra inserted or missing
-/// words are tolerated, which makes it well suited to compare a Whisper
+/// words are tolerated, which makes it well suited to compare a TinyASR
 /// transcription with the sentence it was transcribed from.
 double subsequence_similarity(const std::string &candidate,
                               const std::string &reference);

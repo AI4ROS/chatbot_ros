@@ -48,12 +48,12 @@ def generate_launch_description():
         description="Launch an embedding model for the long-term memory",
     )
 
-    whisper_params_file = LaunchConfiguration(
-        "whisper_params_file",
+    tinyasr_params_file = LaunchConfiguration(
+        "tinyasr_params_file",
         default=os.path.join(
             get_package_share_directory("chatbot_bringup"),
             "config",
-            "whisper.yaml",
+            "tinyasr.yaml",
         ),
     )
 
@@ -110,19 +110,19 @@ def generate_launch_description():
         description="Path to the Silero VAD parameters file",
     )
 
-    whisper_cmd = IncludeLaunchDescription(
+    tinyasr_cmd = IncludeLaunchDescription(
         PythonLaunchDescriptionSource(
             os.path.join(
-                get_package_share_directory("whisper_bringup"),
+                get_package_share_directory("tinyasr_bringup"),
                 "launch",
-                "whisper.launch.py",
+                "tinyasr.launch.py",
             )
         ),
         launch_arguments={
             "launch_audio_capturer": LaunchConfiguration(
                 "launch_audio_capturer", default=True
             ),
-            "whisper_params_file": whisper_params_file,
+            "tinyasr_params_file": tinyasr_params_file,
             "vad_audio_topic": vad_audio_topic,
             "silero_vad_params_file": silero_vad_params_file,
         }.items(),
@@ -209,7 +209,7 @@ def generate_launch_description():
     ld.add_action(vad_audio_topic_cmd)
     ld.add_action(silero_vad_params_file_cmd)
 
-    ld.add_action(whisper_cmd)
+    ld.add_action(tinyasr_cmd)
     ld.add_action(piper_node_cmd)
     ld.add_action(aec_node_cmd)
     ld.add_action(llama_cmd)
