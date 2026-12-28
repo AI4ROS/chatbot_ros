@@ -42,7 +42,8 @@ TEST(ChatbotConfig, DefaultsMatchParameterDefaults) {
   EXPECT_FALSE(config.interrupt_always_words.empty());
   EXPECT_EQ(config.interrupt_vad_started_topic, "/tinyasr/vad_started");
   EXPECT_FALSE(config.backchannel_enabled);
-  EXPECT_FALSE(config.backchannel_phrases.empty());
+  ASSERT_FALSE(config.backchannel_phrases.empty());
+  EXPECT_EQ(config.backchannel_phrases[0], "hmm");
   EXPECT_DOUBLE_EQ(config.backchannel_interval, 2.0);
   EXPECT_EQ(config.backchannel_vad_topic, "/tinyasr/vad");
 }

@@ -65,7 +65,7 @@
       # the transcription.
       vad_started_topic: "/tinyasr/vad_started"
 
-    # Backchannels: short phrases ("mmm", "uh-huh") spoken from the moment the
+    # Backchannels: short phrases ("hmm", "uh-huh") spoken from the moment the
     # user stops speaking until the first response sentence is ready for TTS.
     # They fill the silence while TinyASR transcribes and the LLM generates the
     # first tokens. The VAD topic carries Silero VAD utterances; a message
@@ -73,7 +73,7 @@
     backchannel:
       enabled: false
       phrases:
-        - "mmm"
+        - "hmm"
         - "uh-huh"
         - "let me think"
       # Seconds between phrases while the response is still not ready.

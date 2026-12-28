@@ -69,7 +69,7 @@ The AEC tuning lives in [`chatbot_bringup/config/aec.yaml`](chatbot_bringup/conf
 
 ### Backchannels
 
-Short phrases such as "mmm" or "uh-huh" can be spoken from the moment the user stops talking until the first response sentence is ready for TTS. This fills the silence while TinyASR transcribes the user's speech and the LLM generates the first tokens. The backchannel starts when Silero VAD publishes the end of the user's utterance on `/tinyasr/vad`, repeats the configured phrases while the response is not ready, and stops as soon as the first sentence is handed to the TTS. The phrases are registered with the echo guard, so the interrupt listener does not mistake them for the user's own voice, and they are never added to the conversation history or long-term memory.
+Short phrases such as "hmm" or "uh-huh" can be spoken from the moment the user stops talking until the first response sentence is ready for TTS. This fills the silence while TinyASR transcribes the user's speech and the LLM generates the first tokens. The backchannel starts when Silero VAD publishes the end of the user's utterance on `/tinyasr/vad`, repeats the configured phrases while the response is not ready, and stops as soon as the first sentence is handed to the TTS. The phrases are registered with the echo guard, so the interrupt listener does not mistake them for the user's own voice, and they are never added to the conversation history or long-term memory. The legacy phrase `mmm` is synthesized as `hmm` because espeak/Piper reads `mmm` as the letter M repeated.
 
 Enable it with:
 
@@ -114,7 +114,7 @@ All parameters live in [`chatbot_bringup/config/chatbot.yaml`](chatbot_bringup/c
 | `interrupt.similarity_threshold` | double   | `0.8`                            | Echo similarity above which an interruption is ignored               |
 | `interrupt.always_words`         | string[] | stop, wait, quiet, cancel, ...   | Commands that interrupt unless they are part of the current sentence |
 | `backchannel.enabled`            | bool     | `false`                          | Speak short backchannels while transcribing and generating           |
-| `backchannel.phrases`            | string[] | mmm, uh-huh, let me think        | Phrases spoken in round-robin until the response is ready            |
+| `backchannel.phrases`            | string[] | hmm, uh-huh, let me think        | Phrases spoken in round-robin until the response is ready            |
 | `backchannel.interval`           | double   | `2.0`                            | Seconds between backchannel phrases                                  |
 | `backchannel.vad_topic`          | string   | `/tinyasr/vad`                   | VAD topic whose messages mark the end of the user's speech           |
 | `memory.enabled`                 | bool     | `false`                          | Enable the embeddings-based long-term memory                         |

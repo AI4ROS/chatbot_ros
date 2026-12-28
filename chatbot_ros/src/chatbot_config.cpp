@@ -88,7 +88,7 @@ std::vector<std::string> default_stt_ignored_phrases() {
 }
 
 std::vector<std::string> default_backchannel_phrases() {
-  return {"mmm", "uh-huh", "let me think"};
+  return {"hmm", "uh-huh", "let me think"};
 }
 
 ChatbotConfig ChatbotConfig::from_node(const rclcpp::Node::SharedPtr &node) {

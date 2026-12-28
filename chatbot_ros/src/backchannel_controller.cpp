@@ -15,6 +15,7 @@
 #include "chatbot_ros/backchannel_controller.hpp"
 
 #include <algorithm>
+#include <cctype>
 #include <chrono>
 #include <exception>
 #include <utility>
@@ -27,6 +28,19 @@ namespace {
 constexpr auto kPollPeriod = 100ms;
 /// Minimum gap between phrases, so a zero interval cannot spin the thread.
 constexpr double kMinIntervalSeconds = 0.01;
+
+/// Text handed to the TTS engine for a backchannel phrase. Espeak/Piper reads
+/// "mmm" as the letter M repeated ("em em em"); "hmm" is phonemized as a
+/// single nasal interjection.
+std::string tts_text_for(const std::string &phrase) {
+  std::string lower = phrase;
+  std::transform(lower.begin(), lower.end(), lower.begin(),
+                 [](unsigned char c) { return std::tolower(c); });
+  if (lower == "mmm") {
+    return "hmm";
+  }
+  return phrase;
+}
 } // namespace
 
 BackchannelController::BackchannelController(const ChatbotConfig &config,
@@ -73,7 +87,6 @@ void BackchannelController::stop() {
     this->stop_requested_.store(true);
   }
   this->wait_condition_.notify_all();
-  this->cancel_current_goal();
 }
 
 void BackchannelController::stop_and_wait() {
@@ -135,10 +148,13 @@ bool BackchannelController::speak(const std::string &phrase) {
     return true;
   }
 
+  const std::string tts_text = tts_text_for(phrase);
+
   // Register the phrase before it plays so the interrupt listener can
-  // recognize the echo of the backchannel as the robot's own voice.
+  // recognize the echo of the backchannel as the robot's own voice. The
+  // echo guard must track the text that is actually synthesized.
   if (this->echo_guard_) {
-    this->echo_guard_->add_spoken_sentence(phrase);
+    this->echo_guard_->add_spoken_sentence(tts_text);
     this->echo_guard_->set_speaking(true);
   }
 
@@ -159,7 +175,7 @@ bool BackchannelController::speak(const std::string &phrase) {
   }
 
   audio_common_msgs::action::TTS::Goal goal;
-  goal.text = phrase;
+  goal.text = tts_text;
 
   std::shared_future<std::shared_ptr<TtsGoalHandle>> goal_handle_future;
   {
@@ -174,7 +190,7 @@ bool BackchannelController::speak(const std::string &phrase) {
 
   while (goal_handle_future.wait_for(kPollPeriod) !=
          std::future_status::ready) {
-    if (!rclcpp::ok() || this->stop_requested_.load()) {
+    if (!rclcpp::ok()) {
       if (goal_handle_future.wait_for(1s) == std::future_status::ready) {
         std::shared_ptr<TtsGoalHandle> handle = goal_handle_future.get();
         if (handle) {
@@ -196,14 +212,12 @@ bool BackchannelController::speak(const std::string &phrase) {
     std::lock_guard<std::mutex> lock(this->goal_mutex_);
     this->current_goal_ = goal_handle;
   }
-  if (this->stop_requested_.load()) {
-    this->cancel_current_goal();
-    return false;
-  }
 
+  // Once a phrase has been sent, let it finish even if stop() was called:
+  // stopping only prevents new phrases from being started.
   auto result_future = this->tts_client_->async_get_result(goal_handle);
   while (result_future.wait_for(kPollPeriod) != std::future_status::ready) {
-    if (!rclcpp::ok() || this->stop_requested_.load()) {
+    if (!rclcpp::ok()) {
       this->cancel_current_goal();
       return false;
     }

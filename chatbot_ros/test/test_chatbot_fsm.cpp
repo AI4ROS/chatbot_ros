@@ -778,7 +778,7 @@ TEST_F(ChatbotFsmTest, RespondingConcurrenceStopsBackchannelBeforeResponse) {
   ASSERT_FALSE(spoken.empty());
   EXPECT_EQ(spoken.back(), "Hi.");
   for (std::size_t i = 0; i + 1 < spoken.size(); ++i) {
-    EXPECT_EQ(spoken[i], "mmm");
+    EXPECT_EQ(spoken[i], "hmm");
   }
 
   // The backchannel must not resume after the response took over.

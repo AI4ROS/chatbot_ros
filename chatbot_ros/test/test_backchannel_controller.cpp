@@ -68,6 +68,10 @@ public:
           }
           auto result = std::make_shared<TTS::Result>();
           result->text = goal_handle->get_goal()->text;
+          {
+            std::lock_guard<std::mutex> lock(this->mutex_);
+            this->completed_count_++;
+          }
           goal_handle->succeed(result);
         },
         rcl_action_server_get_default_options(), this->group_);
@@ -83,6 +87,11 @@ public:
     return this->canceled_count_;
   }
 
+  int get_completed_count() {
+    std::lock_guard<std::mutex> lock(this->mutex_);
+    return this->completed_count_;
+  }
+
 private:
   rclcpp_action::Server<TTS>::SharedPtr server_;
   rclcpp::CallbackGroup::SharedPtr group_;
@@ -90,6 +99,7 @@ private:
   std::mutex mutex_;
   std::vector<std::string> spoken_texts_;
   int canceled_count_{0};
+  int completed_count_{0};
 };
 
 class BackchannelControllerTest : public ::testing::Test {
@@ -159,7 +169,7 @@ protected:
   chatbot_ros::ChatbotConfig backchannel_config() {
     chatbot_ros::ChatbotConfig config;
     config.backchannel_enabled = true;
-    config.backchannel_phrases = {"mmm", "uh-huh"};
+    config.backchannel_phrases = {"hmm", "uh-huh"};
     config.backchannel_interval = 0.05;
     return config;
   }
@@ -184,7 +194,7 @@ TEST_F(BackchannelControllerTest, SpeaksAfterUserStopsWhenArmed) {
 
   const auto spoken = this->tts_server_->get_spoken_texts();
   ASSERT_FALSE(spoken.empty());
-  EXPECT_EQ(spoken[0], "mmm");
+  EXPECT_EQ(spoken[0], "hmm");
 }
 
 TEST_F(BackchannelControllerTest, RepeatsPhrasesWhileResponseIsNotReady) {
@@ -197,7 +207,7 @@ TEST_F(BackchannelControllerTest, RepeatsPhrasesWhileResponseIsNotReady) {
 
   const auto spoken = this->tts_server_->get_spoken_texts();
   ASSERT_GE(spoken.size(), 2u);
-  EXPECT_EQ(spoken[0], "mmm");
+  EXPECT_EQ(spoken[0], "hmm");
   EXPECT_EQ(spoken[1], "uh-huh");
 }
 
@@ -239,8 +249,8 @@ TEST_F(BackchannelControllerTest, StopsSpeakingWhenStopped) {
   EXPECT_EQ(this->tts_server_->get_spoken_texts().size(), count);
 }
 
-TEST_F(BackchannelControllerTest, StopCancelsInFlightPhrase) {
-  this->make_tts_server(5s);
+TEST_F(BackchannelControllerTest, StopLetsInFlightPhraseFinish) {
+  this->make_tts_server(500ms);
   this->make_controller(this->backchannel_config());
 
   this->controller_->arm();
@@ -248,11 +258,30 @@ TEST_F(BackchannelControllerTest, StopCancelsInFlightPhrase) {
       [this]() { return !this->tts_server_->get_spoken_texts().empty(); }));
 
   this->controller_->stop();
-  for (int i = 0; i < 100 && this->tts_server_->get_canceled_count() == 0;
-       i++) {
-    std::this_thread::sleep_for(20ms);
-  }
-  EXPECT_GE(this->tts_server_->get_canceled_count(), 1);
+  this->controller_->stop_and_wait();
+
+  // Stopping must not cut the phrase that is already being spoken.
+  EXPECT_EQ(this->tts_server_->get_canceled_count(), 0);
+  EXPECT_EQ(this->tts_server_->get_completed_count(), 1);
+}
+
+TEST_F(BackchannelControllerTest, SpeaksSpeakableTextForMmm) {
+  this->make_tts_server();
+  chatbot_ros::ChatbotConfig config = this->backchannel_config();
+  config.backchannel_phrases = {"mmm"};
+  this->make_controller(config);
+
+  this->controller_->arm();
+  ASSERT_TRUE(this->publish_vad_until(
+      [this]() { return !this->tts_server_->get_spoken_texts().empty(); }));
+  this->controller_->stop_and_wait();
+
+  const auto spoken = this->tts_server_->get_spoken_texts();
+  ASSERT_EQ(spoken.size(), 1u);
+  EXPECT_EQ(spoken[0], "hmm");
+  // The echo guard must match what the TTS actually spoke.
+  EXPECT_TRUE(this->guard_->is_echo("hmm", 0.8));
+  EXPECT_FALSE(this->guard_->is_echo("mmm", 0.8));
 }
 
 TEST_F(BackchannelControllerTest, RegistersPhraseAsEcho) {
@@ -263,7 +292,7 @@ TEST_F(BackchannelControllerTest, RegistersPhraseAsEcho) {
   ASSERT_TRUE(this->publish_vad_until(
       [this]() { return !this->tts_server_->get_spoken_texts().empty(); }));
 
-  EXPECT_TRUE(this->guard_->is_echo("mmm", 0.8));
+  EXPECT_TRUE(this->guard_->is_echo("hmm", 0.8));
 }
 
 int main(int argc, char **argv) {

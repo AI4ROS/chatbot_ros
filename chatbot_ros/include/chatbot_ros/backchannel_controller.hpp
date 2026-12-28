@@ -40,6 +40,7 @@ namespace chatbot_ros {
 /// the end of the user's utterance, which is the moment the backchannel
 /// starts. It keeps speaking phrases at `backchannel_interval` until `stop()`
 /// is called, which happens as soon as the first response sentence is ready.
+/// Stopping lets an in-flight phrase finish so it is not cut mid-word.
 /// Phrases are registered with the echo guard so the interrupt listener does
 /// not mistake them for the user's own voice.
 class BackchannelController {
@@ -57,13 +58,13 @@ public:
   /// Enables the backchannel for a new listening turn.
   void arm();
 
-  /// Stops speaking and cancels the in-flight phrase. Safe to call multiple
-  /// times and from any thread.
+  /// Stops starting new phrases and lets an in-flight phrase finish. Safe to
+  /// call multiple times and from any thread.
   void stop();
 
-  /// Like `stop()` but also waits for the worker thread to finish. Must not
-  /// be called from an executor callback (the worker may need the executor
-  /// to complete a canceled goal).
+  /// Like `stop()` but also waits for the worker thread and any in-flight
+  /// phrase to finish. Must not be called from an executor callback (the
+  /// worker needs the executor to receive the TTS result).
   void stop_and_wait();
 
 private:
