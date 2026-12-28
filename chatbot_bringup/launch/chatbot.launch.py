@@ -75,6 +75,20 @@ def generate_launch_description():
         ),
     )
 
+    default_piper_params_file = os.path.join(
+        get_package_share_directory("chatbot_bringup"),
+        "config",
+        "piper.yaml",
+    )
+    piper_params_file = LaunchConfiguration(
+        "piper_params_file", default=default_piper_params_file
+    )
+    piper_params_file_cmd = DeclareLaunchArgument(
+        "piper_params_file",
+        default_value=default_piper_params_file,
+        description="Path to the Piper TTS parameters file",
+    )
+
     default_aec_params_file = os.path.join(
         get_package_share_directory("chatbot_bringup"),
         "config",
@@ -171,6 +185,7 @@ def generate_launch_description():
             "launch_audio_player": LaunchConfiguration(
                 "launch_audio_player", default=True
             ),
+            "piper_params_file": piper_params_file,
         }.items(),
     )
 
@@ -205,6 +220,7 @@ def generate_launch_description():
 
     ld.add_action(stdout_linebuf_envvar)
     ld.add_action(memory_cmd)
+    ld.add_action(piper_params_file_cmd)
     ld.add_action(aec_params_file_cmd)
     ld.add_action(vad_audio_topic_cmd)
     ld.add_action(silero_vad_params_file_cmd)
