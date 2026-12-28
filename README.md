@@ -92,7 +92,9 @@ This launches a second `llama_ros` node (`embedding.yaml`, bge-base-en-v1.5) in 
 
 ### Voice-friendly answers
 
-- The system prompt is fully configurable and can be loaded from a file.
+- The system prompt is fully configurable and can be loaded from a file. The default prompt keeps the assistant in character as a friendly robot and forbids mentioning AI/LLM identity, model families, providers, training details, or how it is built.
+- If the assistant is asked what it is, the prompt instructs it to answer briefly that it is the robot's friendly assistant without describing its technology.
+- As a second line of defence, generated sentences containing configured model-identity phrases are dropped before TTS through `messages.identity_blocklist`. If every sentence in a response is filtered out, the robot speaks `messages.identity_fallback` instead.
 - Responses are sanitized before being spoken: markdown (bold, lists, headings, code blocks, tables), emoji, links and other non-natural text are removed so the TTS only says natural language.
 - TinyASR transcriptions are filtered: non-speech annotations such as `[BLANK_AUDIO]`, `(music)`, `♪ ... ♪` and hallucinated phrase ("Thank you for watching!") are discarded and the chatbot asks the user to repeat instead.
 
@@ -105,6 +107,8 @@ All parameters live in [`chatbot_bringup/config/chatbot.yaml`](chatbot_bringup/c
 | `messages.greeting`              | string   | `"Hi, how can I help you?"`      | Message spoken at startup (empty disables the greeting)              |
 | `messages.system_prompt`         | string   | voice-oriented prompt            | System prompt sent with every request (empty disables it)            |
 | `messages.system_prompt_file`    | string   | `""`                             | Load the system prompt from this file when `system_prompt` is empty  |
+| `messages.identity_blocklist`    | string[] | model-identity phrases           | Sentences containing these are dropped before TTS                    |
+| `messages.identity_fallback`     | string   | friendly assistant reply         | Spoken when every generated sentence was filtered out                |
 | `messages.retry_messages`        | string[] | 3 messages                       | Spoken in round-robin when no speech was recognized                  |
 | `stt.prompt`                     | string   | `""`                             | Initial prompt passed to TinyASR                                     |
 | `stt.ignored_phrases`            | string[] | hallucination phrases            | Transcriptions containing these are treated as noise                 |

@@ -36,7 +36,8 @@ GenerateChatCompletionsState::GenerateChatCompletionsState(
           std::bind(&GenerateChatCompletionsState::feedback_handler, this,
                     std::placeholders::_1, std::placeholders::_2)),
       pipeline_(std::move(pipeline)), config_(config),
-      history_(std::move(history)), memory_(std::move(memory)) {}
+      history_(std::move(history)), memory_(std::move(memory)),
+      identity_filter_(config.identity_blocklist) {}
 
 void GenerateChatCompletionsState::request_cancel() { this->cancel_state(); }
 
@@ -44,6 +45,26 @@ void GenerateChatCompletionsState::begin_new_cycle() {
   std::lock_guard<std::mutex> lock(this->buffer_mutex_);
   ++this->generation_;
   this->accumulator_.clear();
+  this->response_has_speech_ = false;
+}
+
+void GenerateChatCompletionsState::push_sentence(
+    const std::string &sentence) {
+  const std::string cleaned = text::SpeechSanitizer::sanitize(sentence);
+  if (cleaned.empty()) {
+    return;
+  }
+  const std::vector<std::string> kept =
+      this->identity_filter_.filter(cleaned);
+  if (kept.empty()) {
+    RCLCPP_DEBUG(this->node_->get_logger(),
+                 "Dropping model identity sentence: '%s'", cleaned.c_str());
+    return;
+  }
+  for (const std::string &sentence : kept) {
+    this->response_has_speech_ = true;
+    this->pipeline_->push(sentence);
+  }
 }
 
 std::string GenerateChatCompletionsState::execute(
@@ -145,9 +166,14 @@ std::string GenerateChatCompletionsState::result_handler(
 
   auto leftover = this->accumulator_.flush();
   if (leftover.has_value()) {
-    const std::string cleaned = text::SpeechSanitizer::sanitize(*leftover);
-    if (!cleaned.empty()) {
-      this->pipeline_->push(cleaned);
+    this->push_sentence(*leftover);
+  }
+  if (!this->response_has_speech_) {
+    const std::string fallback =
+        text::SpeechSanitizer::sanitize(this->config_.identity_fallback);
+    if (!fallback.empty()) {
+      this->response_has_speech_ = true;
+      this->pipeline_->push(fallback);
     }
   }
   return yasmin_ros::basic_outcomes::SUCCEED;
@@ -170,10 +196,7 @@ void GenerateChatCompletionsState::feedback_handler(
     const std::vector<std::string> sentences =
         this->accumulator_.add(choice.delta.content);
     for (const std::string &sentence : sentences) {
-      const std::string cleaned = text::SpeechSanitizer::sanitize(sentence);
-      if (!cleaned.empty()) {
-        this->pipeline_->push(cleaned);
-      }
+      this->push_sentence(sentence);
     }
   }
 }

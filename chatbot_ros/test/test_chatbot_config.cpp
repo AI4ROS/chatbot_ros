@@ -33,6 +33,9 @@ TEST(ChatbotConfig, DefaultsMatchParameterDefaults) {
 
   EXPECT_EQ(config.greeting, "Hi, how can I help you?");
   EXPECT_FALSE(config.system_prompt.empty());
+  EXPECT_FALSE(config.identity_blocklist.empty());
+  EXPECT_EQ(config.identity_fallback,
+            "I'm this robot's friendly assistant. How can I help you?");
   EXPECT_FALSE(config.retry_messages.empty());
   EXPECT_FALSE(config.stt_ignored_phrases.empty());
   EXPECT_TRUE(config.interrupt_enabled);
@@ -53,6 +56,9 @@ TEST(ChatbotConfig, ParameterOverridesAreApplied) {
   options.parameter_overrides(
       {rclcpp::Parameter("messages.greeting", "Hello robot!"),
        rclcpp::Parameter("messages.system_prompt", "Be brief."),
+       rclcpp::Parameter("messages.identity_blocklist",
+                         std::vector<std::string>{"brand x", "model y"}),
+       rclcpp::Parameter("messages.identity_fallback", "Fallback reply."),
        rclcpp::Parameter("messages.retry_messages",
                          std::vector<std::string>{"Say that again."}),
        rclcpp::Parameter("stt.prompt", "voice commands"),
@@ -81,6 +87,10 @@ TEST(ChatbotConfig, ParameterOverridesAreApplied) {
 
   EXPECT_EQ(config.greeting, "Hello robot!");
   EXPECT_EQ(config.system_prompt, "Be brief.");
+  ASSERT_EQ(config.identity_blocklist.size(), 2u);
+  EXPECT_EQ(config.identity_blocklist[0], "brand x");
+  EXPECT_EQ(config.identity_blocklist[1], "model y");
+  EXPECT_EQ(config.identity_fallback, "Fallback reply.");
   ASSERT_EQ(config.retry_messages.size(), 1u);
   EXPECT_EQ(config.retry_messages[0], "Say that again.");
   EXPECT_EQ(config.stt_prompt, "voice commands");

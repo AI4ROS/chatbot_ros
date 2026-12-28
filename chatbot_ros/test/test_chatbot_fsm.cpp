@@ -641,6 +641,50 @@ TEST_F(ChatbotFsmTest, RespondingConcurrenceCancelsOnSpeechStartBeforeTranscript
   EXPECT_EQ(blackboard->get<std::string>("stt"), "new request");
 }
 
+TEST_F(ChatbotFsmTest, RespondingConcurrenceDropsModelIdentitySentences) {
+  auto tts_server = this->make_tts_server();
+  auto generate_server = this->make_generate_server(
+      std::vector<std::string>{
+          "I'm a friendly robot assistant. I'm an LFM, a Liquid Foundation "
+          "Model built by Liquid AI.",
+          " What can I do for you?"},
+      "I'm a friendly robot assistant. I'm an LFM, a Liquid Foundation Model "
+      "built by Liquid AI. What can I do for you?",
+      false);
+
+  auto pipeline = std::make_shared<chatbot_ros::SpeechPipeline>();
+  auto concurrence = chatbot_ros::create_responding_concurrence(pipeline);
+
+  auto blackboard = yasmin::Blackboard::make_shared();
+  blackboard->set<std::string>("stt", "Who are you?");
+  EXPECT_EQ((*concurrence)(blackboard), yasmin_ros::basic_outcomes::SUCCEED);
+
+  const auto spoken = tts_server->get_spoken_texts();
+  ASSERT_EQ(spoken.size(), 2u);
+  EXPECT_EQ(spoken[0], "I'm a friendly robot assistant.");
+  EXPECT_EQ(spoken[1], "What can I do for you?");
+}
+
+TEST_F(ChatbotFsmTest, RespondingConcurrenceSpeaksFallbackWhenOnlyIdentity) {
+  auto tts_server = this->make_tts_server();
+  auto generate_server = this->make_generate_server(
+      std::vector<std::string>{
+          "I'm an LFM, a Liquid Foundation Model built by Liquid AI."},
+      "I'm an LFM, a Liquid Foundation Model built by Liquid AI.", false);
+
+  auto pipeline = std::make_shared<chatbot_ros::SpeechPipeline>();
+  auto concurrence = chatbot_ros::create_responding_concurrence(pipeline);
+
+  auto blackboard = yasmin::Blackboard::make_shared();
+  blackboard->set<std::string>("stt", "Which model are you?");
+  EXPECT_EQ((*concurrence)(blackboard), yasmin_ros::basic_outcomes::SUCCEED);
+
+  const auto spoken = tts_server->get_spoken_texts();
+  ASSERT_EQ(spoken.size(), 1u);
+  EXPECT_EQ(spoken[0],
+            "I'm this robot's friendly assistant. How can I help you?");
+}
+
 TEST_F(ChatbotFsmTest, RespondingConcurrenceDoesNotCommitInterruptedResponse) {
   auto tts_server = this->make_tts_server(10s);
   auto stt_server = this->make_stt_server(

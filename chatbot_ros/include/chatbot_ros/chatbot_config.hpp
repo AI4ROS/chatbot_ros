@@ -37,6 +37,14 @@ struct ChatbotConfig {
   /// string disables the system message.
   std::string system_prompt;
 
+  /// Sentences containing any of these phrases describe the underlying model
+  /// (its identity, family or provider) and are dropped before TTS.
+  std::vector<std::string> identity_blocklist;
+
+  /// Spoken when every generated sentence was filtered out.
+  std::string identity_fallback{
+      "I'm this robot's friendly assistant. How can I help you?"};
+
   /// Messages spoken whenever the recognized speech is empty or noise,
   /// picked in round-robin order.
   std::vector<std::string> retry_messages;
@@ -112,6 +120,9 @@ struct ChatbotConfig {
 /// Default voice-oriented system prompt. Kept short: it is sent on every
 /// request and small models follow short prompts more reliably.
 const char *default_system_prompt();
+
+/// Default phrases that identify a sentence as model self-description.
+std::vector<std::string> default_identity_blocklist();
 
 /// Default messages for a failed transcription attempt.
 std::vector<std::string> default_retry_messages();

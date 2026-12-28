@@ -23,6 +23,7 @@
 #include "chatbot_ros/chatbot_config.hpp"
 #include "chatbot_ros/conversation_history.hpp"
 #include "chatbot_ros/embedding_memory.hpp"
+#include "chatbot_ros/text/identity_filter.hpp"
 #include "chatbot_ros/states/sentence_accumulator.hpp"
 #include "chatbot_ros/states/speech_pipeline.hpp"
 #include "llama_msgs/action/generate_chat_completions.hpp"
@@ -67,12 +68,18 @@ private:
   /// System prompt plus any retrieved long-term memories.
   std::string build_system_prompt(const std::string &user_text);
 
+  /// Sanitizes a sentence, drops model self-identification sentences and
+  /// pushes the result to the speech pipeline. Caller holds buffer_mutex_.
+  void push_sentence(const std::string &sentence);
+
   SpeechPipeline::SharedPtr pipeline_;
   ChatbotConfig config_;
   ConversationHistory::SharedPtr history_;
   EmbeddingMemory::SharedPtr memory_;
   std::mutex buffer_mutex_;
   SentenceAccumulator accumulator_;
+  text::IdentityFilter identity_filter_;
+  bool response_has_speech_{false};
   std::string current_user_text_;
   /// Generation counter used to reject callbacks from a canceled cycle.
   uint64_t generation_{0};

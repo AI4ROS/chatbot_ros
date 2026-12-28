@@ -23,6 +23,7 @@ add_library(chatbot_ros_lib
   src/conversation_history.cpp
   src/echo_guard.cpp
   src/embedding_memory.cpp
+  src/text/identity_filter.cpp
   src/text/speech_sanitizer.cpp
   src/text/text_similarity.cpp
   src/text/transcript_filter.cpp

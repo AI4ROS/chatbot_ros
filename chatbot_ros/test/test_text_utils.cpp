@@ -20,12 +20,14 @@
 
 #include "chatbot_ros/conversation_history.hpp"
 #include "chatbot_ros/echo_guard.hpp"
+#include "chatbot_ros/text/identity_filter.hpp"
 #include "chatbot_ros/text/speech_sanitizer.hpp"
 #include "chatbot_ros/text/text_similarity.hpp"
 #include "chatbot_ros/text/transcript_filter.hpp"
 
 using chatbot_ros::ConversationHistory;
 using chatbot_ros::EchoGuard;
+using chatbot_ros::text::IdentityFilter;
 using chatbot_ros::text::SpeechSanitizer;
 using chatbot_ros::text::TranscriptFilter;
 
@@ -73,6 +75,34 @@ TEST(SpeechSanitizer, ReturnsEmptyForNonSpeakableText) {
   EXPECT_EQ(SpeechSanitizer::sanitize("***"), "");
   EXPECT_EQ(SpeechSanitizer::sanitize("..."), "");
   EXPECT_EQ(SpeechSanitizer::sanitize(""), "");
+}
+
+TEST(IdentityFilter, BlocksModelIdentityClaimsIgnoringCase) {
+  IdentityFilter filter(
+      {"LFM", "Liquid AI", "large language model", "model family"});
+  EXPECT_TRUE(filter.is_blocked(
+      "I'm an LFM, a Liquid Foundation Model built by Liquid AI."));
+  EXPECT_TRUE(filter.is_blocked(
+      "I am not a Large Language Model from another lab."));
+  EXPECT_TRUE(filter.is_blocked("I belong to the LFM3 model family."));
+  EXPECT_FALSE(filter.is_blocked("I'm this robot's friendly assistant."));
+  EXPECT_FALSE(filter.is_blocked("I can help you with questions and tasks."));
+}
+
+TEST(IdentityFilter, IgnoresEmptyBlockedPhrases) {
+  IdentityFilter filter({"", "   "});
+  EXPECT_FALSE(filter.is_blocked("Hello world."));
+}
+
+TEST(IdentityFilter, FilterKeepsOnlyNonIdentitySentences) {
+  IdentityFilter filter({"LFM", "Liquid AI"});
+  const std::vector<std::string> kept = filter.filter(
+      "I'm a friendly robot assistant. I'm an LFM built by Liquid AI. "
+      "What can I do for you?");
+  ASSERT_EQ(kept.size(), 2u);
+  EXPECT_EQ(kept[0], "I'm a friendly robot assistant.");
+  EXPECT_EQ(kept[1], "What can I do for you?");
+  EXPECT_TRUE(filter.filter("I'm an LFM from Liquid AI.").empty());
 }
 
 TEST(TranscriptFilter, RemovesNonSpeechAnnotations) {
