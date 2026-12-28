@@ -22,6 +22,7 @@
 #include <vector>
 
 #include "chatbot_ros/echo_guard.hpp"
+#include "chatbot_ros/states/check_stt_state.hpp"
 #include "chatbot_ros/states/generate_chat_completions_state.hpp"
 #include "chatbot_ros/states/interrupt_listening_state.hpp"
 #include "chatbot_ros/states/listening_fsm.hpp"
@@ -132,6 +133,8 @@ yasmin::Concurrence::SharedPtr create_responding_concurrence(
     outcomes.erase(yasmin_ros::basic_outcomes::CANCEL);
     outcomes[INTERRUPTED_OUTCOME] = {
         {"INTERRUPT", yasmin_ros::basic_outcomes::SUCCEED}};
+    outcomes[EMPTY_TRANSCRIPT_OUTCOME] = {
+        {"INTERRUPT", EMPTY_TRANSCRIPT_OUTCOME}};
     outcomes[yasmin_ros::basic_outcomes::SUCCEED] = {
         {"GENERATE", yasmin_ros::basic_outcomes::SUCCEED},
         {"SPEAK", yasmin_ros::basic_outcomes::SUCCEED},
@@ -198,6 +201,7 @@ void ChatBot::build_state_machine() {
       {yasmin_ros::basic_outcomes::CANCEL, yasmin_ros::basic_outcomes::CANCEL}};
   if (this->config_.interrupt_enabled) {
     responding_transitions[INTERRUPTED_OUTCOME] = "RESPONDING";
+    responding_transitions[EMPTY_TRANSCRIPT_OUTCOME] = "RETRY_CHECKING";
   }
 
   this->state_machine_->add_state(
@@ -206,6 +210,22 @@ void ChatBot::build_state_machine() {
                                     this->history_, this->memory_,
                                     this->echo_guard_, this->backchannel_),
       responding_transitions);
+
+  // An empty transcription after a barge-in must not silently end the
+  // conversation: speak a retry message and go back to listening.
+  this->state_machine_->add_state(
+      "RETRY_CHECKING",
+      std::make_shared<CheckSttState>(this->config_.retry_messages,
+                                      this->backchannel_),
+      {{yasmin_ros::basic_outcomes::SUCCEED, "LISTENING"},
+       {yasmin_ros::basic_outcomes::ABORT, "COMPLAINING"}});
+
+  this->state_machine_->add_state(
+      "COMPLAINING", std::make_shared<SpeakState>(),
+      {{yasmin_ros::basic_outcomes::SUCCEED, "LISTENING"},
+       {yasmin_ros::basic_outcomes::ABORT, yasmin_ros::basic_outcomes::ABORT},
+       {yasmin_ros::basic_outcomes::CANCEL,
+        yasmin_ros::basic_outcomes::CANCEL}});
 
   if (this->config_.greeting.empty()) {
     this->state_machine_->set_start_state("LISTENING");

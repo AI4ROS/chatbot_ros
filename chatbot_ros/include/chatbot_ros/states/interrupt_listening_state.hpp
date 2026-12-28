@@ -31,6 +31,10 @@
 
 namespace chatbot_ros {
 
+/// Outcome returned when an interruption/listening turn ends without a usable
+/// transcription, so the state machine can speak a retry message.
+extern const char *const EMPTY_TRANSCRIPT_OUTCOME;
+
 /// Listens for user speech while the chatbot is generating and speaking a
 /// response. A VAD speech-start event cancels the ongoing response early,
 /// before the transcription is ready. When a real utterance is recognized
@@ -70,6 +74,11 @@ private:
 
   /// Invokes the interruption callback at most once per response cycle.
   void request_interrupt();
+
+  /// Marks the current attempt as having no usable transcript and returns
+  /// the outcome that routes to the retry-message flow.
+  std::string
+  finish_without_transcript(yasmin::Blackboard::SharedPtr blackboard);
 
   ChatbotConfig config_;
   EchoGuard::SharedPtr echo_guard_;

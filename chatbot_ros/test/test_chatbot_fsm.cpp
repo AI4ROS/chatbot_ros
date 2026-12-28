@@ -41,6 +41,7 @@
 #include "chatbot_ros/conversation_history.hpp"
 #include "chatbot_ros/echo_guard.hpp"
 #include "chatbot_ros/states/generate_chat_completions_state.hpp"
+#include "chatbot_ros/states/interrupt_listening_state.hpp"
 #include "chatbot_ros/states/listening_fsm.hpp"
 #include "chatbot_ros/states/speech_pipeline.hpp"
 #include "std_msgs/msg/empty.hpp"
@@ -539,6 +540,135 @@ TEST_F(ChatbotFsmTest, RespondingConcurrenceAbortsWhenGenerationAborts) {
 
   EXPECT_EQ(outcome, yasmin_ros::basic_outcomes::ABORT);
   EXPECT_EQ(generate_server->get_last_goal().messages.size(), 2u);
+}
+
+TEST_F(ChatbotFsmTest, InterruptListeningReportsEmptyTranscriptAfterSpeechStart) {
+  std::atomic<bool> interrupted{false};
+  this->make_stt_server(std::vector<std::string>{""}, 0ms,
+                        [&interrupted]() { return interrupted.load(); });
+
+  chatbot_ros::ChatbotConfig config;
+  config.retry_messages = {"first retry", "second retry"};
+  chatbot_ros::InterruptListeningState state(config);
+  state.set_interrupt_callback(
+      [&interrupted]() { interrupted.store(true); });
+  auto blackboard = yasmin::Blackboard::make_shared();
+
+  auto speech_start_publisher =
+      this->server_node_->create_publisher<std_msgs::msg::Empty>(
+          "/tinyasr/vad_started", 10);
+  for (int i = 0;
+       i < 100 && this->server_node_->count_subscribers(
+                      "/tinyasr/vad_started") == 0;
+       i++) {
+    std::this_thread::sleep_for(20ms);
+  }
+  ASSERT_GT(this->server_node_->count_subscribers("/tinyasr/vad_started"), 0u);
+
+  auto outcome_future = std::async(
+      std::launch::async, [&state, &blackboard]() { return state(blackboard); });
+  for (int i = 0; i < 100 && !interrupted.load(); i++) {
+    speech_start_publisher->publish(std_msgs::msg::Empty());
+    std::this_thread::sleep_for(20ms);
+  }
+  ASSERT_TRUE(interrupted.load());
+  ASSERT_EQ(outcome_future.wait_for(2s), std::future_status::ready);
+  EXPECT_EQ(outcome_future.get(), chatbot_ros::EMPTY_TRANSCRIPT_OUTCOME);
+  ASSERT_TRUE(blackboard->contains("stt"));
+  EXPECT_EQ(blackboard->get<std::string>("stt"), "");
+}
+
+TEST_F(ChatbotFsmTest, RespondingConcurrenceReportsEmptyInterrupt) {
+  auto tts_server = this->make_tts_server(10s);
+  std::atomic<bool> release_transcript{false};
+  auto stt_server = this->make_stt_server(
+      std::vector<std::string>{""}, 0ms,
+      [&release_transcript]() { return release_transcript.load(); });
+  const std::string sentence =
+      "Once upon a time there was a little robot in a factory.";
+  auto generate_server = this->make_generate_server(
+      std::vector<std::string>(10, sentence), sentence, false);
+
+  auto pipeline = std::make_shared<chatbot_ros::SpeechPipeline>();
+  auto concurrence = chatbot_ros::create_responding_concurrence(pipeline);
+
+  auto blackboard = yasmin::Blackboard::make_shared();
+  blackboard->set<std::string>("stt", "old request");
+  auto outcome_future = std::async(
+      std::launch::async,
+      [&concurrence, &blackboard]() { return (*concurrence)(blackboard); });
+  struct ReleaseGuard {
+    explicit ReleaseGuard(std::atomic<bool> &flag) : flag(flag) {}
+    ~ReleaseGuard() { this->flag.store(true); }
+    std::atomic<bool> &flag;
+  } release_guard(release_transcript);
+
+  bool speaking_started = false;
+  for (int i = 0; i < 150 && !speaking_started; i++) {
+    speaking_started = !tts_server->get_spoken_texts().empty();
+    if (!speaking_started) {
+      std::this_thread::sleep_for(20ms);
+    }
+  }
+  ASSERT_TRUE(speaking_started);
+
+  auto speech_start_publisher =
+      this->server_node_->create_publisher<std_msgs::msg::Empty>(
+          "/tinyasr/vad_started", 10);
+  for (int i = 0;
+       i < 100 && this->server_node_->count_subscribers(
+                      "/tinyasr/vad_started") == 0;
+       i++) {
+    std::this_thread::sleep_for(20ms);
+  }
+  ASSERT_GT(this->server_node_->count_subscribers("/tinyasr/vad_started"), 0u);
+  speech_start_publisher->publish(std_msgs::msg::Empty());
+
+  bool canceled = false;
+  for (int i = 0; i < 100; i++) {
+    if (tts_server->get_canceled_count() > 0 &&
+        generate_server->get_canceled_count() > 0) {
+      canceled = true;
+      break;
+    }
+    std::this_thread::sleep_for(20ms);
+  }
+  ASSERT_TRUE(canceled);
+
+  release_transcript.store(true);
+  ASSERT_EQ(outcome_future.wait_for(5s), std::future_status::ready);
+  const std::string outcome = outcome_future.get();
+
+  EXPECT_EQ(outcome, chatbot_ros::EMPTY_TRANSCRIPT_OUTCOME);
+  ASSERT_TRUE(blackboard->contains("stt"));
+  EXPECT_EQ(blackboard->get<std::string>("stt"), "");
+}
+
+TEST_F(ChatbotFsmTest, ChatBotRoutesEmptyInterruptToRetryBeforeListening) {
+  chatbot_ros::ChatbotConfig config;
+  config.greeting = "";
+  chatbot_ros::ChatBot chatbot(config);
+
+  const auto &transitions =
+      chatbot.get_state_machine()->get_transitions();
+  const auto responding = transitions.find("RESPONDING");
+  ASSERT_NE(responding, transitions.end());
+  const auto empty_interrupt =
+      responding->second.find(chatbot_ros::EMPTY_TRANSCRIPT_OUTCOME);
+  ASSERT_NE(empty_interrupt, responding->second.end());
+  EXPECT_EQ(empty_interrupt->second, "RETRY_CHECKING");
+
+  const auto retry_checking = transitions.find("RETRY_CHECKING");
+  ASSERT_NE(retry_checking, transitions.end());
+  EXPECT_EQ(retry_checking->second.at(yasmin_ros::basic_outcomes::SUCCEED),
+            "LISTENING");
+  EXPECT_EQ(retry_checking->second.at(yasmin_ros::basic_outcomes::ABORT),
+            "COMPLAINING");
+
+  const auto complaining = transitions.find("COMPLAINING");
+  ASSERT_NE(complaining, transitions.end());
+  EXPECT_EQ(complaining->second.at(yasmin_ros::basic_outcomes::SUCCEED),
+            "LISTENING");
 }
 
 TEST_F(ChatbotFsmTest, RespondingConcurrenceReportsInterruption) {

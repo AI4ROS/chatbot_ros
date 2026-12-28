@@ -25,6 +25,8 @@ using namespace std::chrono_literals;
 
 namespace chatbot_ros {
 
+const char *const EMPTY_TRANSCRIPT_OUTCOME = "empty_transcript";
+
 namespace {
 /// Maximum consecutive STT failures before giving up for this cycle.
 constexpr int kMaxFailures = 3;
@@ -40,7 +42,7 @@ InterruptListeningState::InterruptListeningState(
           "/tinyasr/listen",
           std::bind(&InterruptListeningState::create_goal_handler, this,
                     std::placeholders::_1),
-          yasmin::Outcomes{},
+          yasmin::Outcomes{EMPTY_TRANSCRIPT_OUTCOME},
           std::bind(&InterruptListeningState::result_handler, this,
                     std::placeholders::_1, std::placeholders::_2)),
       config_(config), echo_guard_(std::move(echo_guard)),
@@ -65,6 +67,15 @@ void InterruptListeningState::stop() {
 void InterruptListeningState::reset_for_new_cycle() {
   this->stop_requested_.store(false);
   this->interrupt_callback_invoked_.store(false);
+  this->last_transcript_.clear();
+}
+
+std::string InterruptListeningState::finish_without_transcript(
+    yasmin::Blackboard::SharedPtr blackboard) {
+  // Clear any previous turn's transcript so retry handling does not mistake
+  // it for a valid request.
+  blackboard->set<std::string>("stt", "");
+  return EMPTY_TRANSCRIPT_OUTCOME;
 }
 
 void InterruptListeningState::speech_started_callback(
@@ -128,16 +139,22 @@ InterruptListeningState::execute(yasmin::Blackboard::SharedPtr blackboard) {
     const std::string outcome =
         yasmin_ros::ActionState<tinyasr_msgs::action::STT>::execute(blackboard);
 
+    if (this->stop_requested_.load() || this->is_canceled()) {
+      return yasmin_ros::basic_outcomes::CANCEL;
+    }
+
     if (outcome != yasmin_ros::basic_outcomes::SUCCEED) {
-      if (this->stop_requested_.load() || this->is_canceled()) {
-        return yasmin_ros::basic_outcomes::CANCEL;
-      }
-      // Never abort the whole response because the listener failed.
+      // Never abort the whole response because the listener failed. If the
+      // response was already interrupted, fall back to a retry message
+      // instead of silently ending the conversation.
       if (++failures >= kMaxFailures) {
         RCLCPP_WARN(this->node_->get_logger(),
                     "Interrupt listener failed %d times, giving up for this "
                     "response",
                     failures);
+        if (this->interrupt_callback_invoked_.load()) {
+          return this->finish_without_transcript(blackboard);
+        }
         return yasmin_ros::basic_outcomes::CANCEL;
       }
       std::this_thread::sleep_for(kRetryDelay);
@@ -151,6 +168,11 @@ InterruptListeningState::execute(yasmin::Blackboard::SharedPtr blackboard) {
       RCLCPP_DEBUG(this->node_->get_logger(),
                    "Interrupt listener ignored non-speech transcript '%s'",
                    this->last_transcript_.c_str());
+      if (this->interrupt_callback_invoked_.load()) {
+        RCLCPP_INFO(this->node_->get_logger(),
+                    "Interruption produced no usable transcription");
+        return this->finish_without_transcript(blackboard);
+      }
       std::this_thread::sleep_for(kNoiseRetryDelay);
       continue;
     }
@@ -162,6 +184,11 @@ InterruptListeningState::execute(yasmin::Blackboard::SharedPtr blackboard) {
       RCLCPP_DEBUG(this->node_->get_logger(),
                    "Ignoring echo of the robot's own voice: '%s'",
                    transcript.c_str());
+      if (this->interrupt_callback_invoked_.load()) {
+        // Speech-start already canceled the response, so do not leave the
+        // conversation waiting for another utterance.
+        return this->finish_without_transcript(blackboard);
+      }
       std::this_thread::sleep_for(kNoiseRetryDelay);
       continue;
     }
