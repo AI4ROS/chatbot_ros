@@ -11,7 +11,7 @@
     <depend>audio_common_aec</depend>
     <depend>llama_bringup</depend>
     <depend>tinyasr_bringup</depend>
-    <depend>piper_bringup</depend>
+    <depend>neutts_bringup</depend>
     <depend>chatbot_ros</depend>
     <exec_depend>ament_index_python</exec_depend>
     <exec_depend>launch</exec_depend>

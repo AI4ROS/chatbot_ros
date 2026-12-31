@@ -29,9 +29,9 @@ constexpr auto kPollPeriod = 100ms;
 /// Minimum gap between phrases, so a zero interval cannot spin the thread.
 constexpr double kMinIntervalSeconds = 0.01;
 
-/// Text handed to the TTS engine for a backchannel phrase. Espeak/Piper reads
-/// "mmm" as the letter M repeated ("em em em"); "hmm" is phonemized as a
-/// single nasal interjection.
+/// Text handed to the TTS engine for a backchannel phrase. Letter-by-letter
+/// phonemizers read "mmm" as the letter M repeated ("em em em"); "hmm" is
+/// phonemized as a single nasal interjection.
 std::string tts_text_for(const std::string &phrase) {
   std::string lower = phrase;
   std::transform(lower.begin(), lower.end(), lower.begin(),

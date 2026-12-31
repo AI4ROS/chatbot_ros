@@ -23,7 +23,7 @@ repositories:
     type: git
     url: https://github.com/AI4ROS/huggingface-hub-cpp.git
     version: tags/1.1.7
-  piper_ros:
+  neutts_ros:
     type: git
-    url: https://github.com/mgonzs13/piper_ros
-    version: tags/3.0.1
+    url: https://github.com/AI4ROS/neutts_ros
+    version: 1.0.0

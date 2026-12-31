@@ -75,18 +75,18 @@ def generate_launch_description():
         ),
     )
 
-    default_piper_params_file = os.path.join(
+    default_neutts_params_file = os.path.join(
         get_package_share_directory("chatbot_bringup"),
         "config",
-        "piper.yaml",
+        "neutts.yaml",
     )
-    piper_params_file = LaunchConfiguration(
-        "piper_params_file", default=default_piper_params_file
+    neutts_params_file = LaunchConfiguration(
+        "neutts_params_file", default=default_neutts_params_file
     )
-    piper_params_file_cmd = DeclareLaunchArgument(
-        "piper_params_file",
-        default_value=default_piper_params_file,
-        description="Path to the Piper TTS parameters file",
+    neutts_params_file_cmd = DeclareLaunchArgument(
+        "neutts_params_file",
+        default_value=default_neutts_params_file,
+        description="Path to the NeuTTS parameters file",
     )
 
     default_aec_params_file = os.path.join(
@@ -173,19 +173,19 @@ def generate_launch_description():
         condition=IfCondition(LaunchConfiguration("memory")),
     )
 
-    piper_node_cmd = IncludeLaunchDescription(
+    neutts_node_cmd = IncludeLaunchDescription(
         PythonLaunchDescriptionSource(
             os.path.join(
-                get_package_share_directory("piper_bringup"),
+                get_package_share_directory("neutts_bringup"),
                 "launch",
-                "piper.launch.py",
+                "neutts.launch.py",
             )
         ),
         launch_arguments={
             "launch_audio_player": LaunchConfiguration(
                 "launch_audio_player", default=True
             ),
-            "piper_params_file": piper_params_file,
+            "neutts_params_file": neutts_params_file,
         }.items(),
     )
 
@@ -220,13 +220,13 @@ def generate_launch_description():
 
     ld.add_action(stdout_linebuf_envvar)
     ld.add_action(memory_cmd)
-    ld.add_action(piper_params_file_cmd)
+    ld.add_action(neutts_params_file_cmd)
     ld.add_action(aec_params_file_cmd)
     ld.add_action(vad_audio_topic_cmd)
     ld.add_action(silero_vad_params_file_cmd)
 
     ld.add_action(tinyasr_cmd)
-    ld.add_action(piper_node_cmd)
+    ld.add_action(neutts_node_cmd)
     ld.add_action(aec_node_cmd)
     ld.add_action(llama_cmd)
     ld.add_action(embedding_cmd)

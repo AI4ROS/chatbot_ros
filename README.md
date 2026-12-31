@@ -28,7 +28,7 @@
 - [silero_vad_ros](https://github.com/AI4ROS/silero_vad_ros)[[2.0.0](https://github.com/AI4ROS/silero_vad_ros/releases/tag/2.0.0)]
 - [llama_ros](https://github.com/AI4ROS/llama_ros)[[6.2.8](https://github.com/AI4ROS/llama_ros/releases/tag/6.2.8)]
 - [tinyasr_ros](https://github.com/AI4ROS/tinyasr_ros)[[2.0.0](https://github.com/AI4ROS/tinyasr_ros/releases/tag/2.0.0)]
-- [piper_ros](https://github.com/AI4ROS/piper_ros)[[3.0.1](https://github.com/AI4ROS/piper_ros/releases/tag/3.0.1)]
+- [neutts_ros](https://github.com/AI4ROS/neutts_ros)[[1.0.0](https://github.com/AI4ROS/neutts_ros/releases/tag/1.0.0)]
 
 ## Installation
 
@@ -51,7 +51,7 @@ colcon build --cmake-args -DGGML_CUDA=ON
 ros2 launch chatbot_bringup chatbot.launch.py
 ```
 
-Launches TinyASR (STT), llama_ros (LLM), Piper (TTS), the AEC node and the
+Launches TinyASR (STT), llama_ros (LLM), NeuTTS (TTS), the AEC node and the
 chatbot.
 
 ## Features
@@ -69,7 +69,7 @@ The AEC tuning lives in [`chatbot_bringup/config/aec.yaml`](chatbot_bringup/conf
 
 ### Backchannels
 
-Short phrases such as "hmm" or "uh-huh" can be spoken from the moment the user stops talking until the first response sentence is ready for TTS. This fills the silence while TinyASR transcribes the user's speech and the LLM generates the first tokens. The backchannel starts when Silero VAD publishes the end of the user's utterance on `/tinyasr/vad`, repeats the configured phrases while the response is not ready, and stops as soon as the first sentence is handed to the TTS. The phrases are registered with the echo guard, so the interrupt listener does not mistake them for the user's own voice, and they are never added to the conversation history or long-term memory. The legacy phrase `mmm` is synthesized as `hmm` because espeak/Piper reads `mmm` as the letter M repeated.
+Short phrases such as "hmm" or "uh-huh" can be spoken from the moment the user stops talking until the first response sentence is ready for TTS. This fills the silence while TinyASR transcribes the user's speech and the LLM generates the first tokens. The backchannel starts when Silero VAD publishes the end of the user's utterance on `/tinyasr/vad`, repeats the configured phrases while the response is not ready, and stops as soon as the first sentence is handed to the TTS. The phrases are registered with the echo guard, so the interrupt listener does not mistake them for the user's own voice, and they are never added to the conversation history or long-term memory. The legacy phrase `mmm` is synthesized as `hmm` because letter-by-letter TTS phonemizers read `mmm` as the letter M repeated.
 
 Enable it with:
 
@@ -128,4 +128,4 @@ All parameters live in [`chatbot_bringup/config/chatbot.yaml`](chatbot_bringup/c
 | `memory.min_similarity`          | double   | `0.55`                           | Minimum cosine similarity for a memory to be retrieved               |
 | `memory.max_entries`             | int      | `512`                            | Maximum number of memories kept on disk                              |
 
-The speech recognizer is configured in [`chatbot_bringup/config/tinyasr.yaml`](chatbot_bringup/config/tinyasr.yaml), the speech synthesizer in [`chatbot_bringup/config/piper.yaml`](chatbot_bringup/config/piper.yaml) and Silero VAD in [`chatbot_bringup/config/silero_vad.yaml`](chatbot_bringup/config/silero_vad.yaml). The language model and its context length are configured in [`chatbot_bringup/config/llama.yaml`](chatbot_bringup/config/llama.yaml). The acoustic echo canceller is configured in [`chatbot_bringup/config/aec.yaml`](chatbot_bringup/config/aec.yaml). The embedding model used by the long-term memory is configured in [`chatbot_bringup/config/embedding.yaml`](chatbot_bringup/config/embedding.yaml).
+The speech recognizer is configured in [`chatbot_bringup/config/tinyasr.yaml`](chatbot_bringup/config/tinyasr.yaml), the speech synthesizer in [`chatbot_bringup/config/neutts.yaml`](chatbot_bringup/config/neutts.yaml) and Silero VAD in [`chatbot_bringup/config/silero_vad.yaml`](chatbot_bringup/config/silero_vad.yaml). The language model and its context length are configured in [`chatbot_bringup/config/llama.yaml`](chatbot_bringup/config/llama.yaml). The acoustic echo canceller is configured in [`chatbot_bringup/config/aec.yaml`](chatbot_bringup/config/aec.yaml). The embedding model used by the long-term memory is configured in [`chatbot_bringup/config/embedding.yaml`](chatbot_bringup/config/embedding.yaml).
