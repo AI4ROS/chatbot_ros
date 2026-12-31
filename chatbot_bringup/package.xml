@@ -8,7 +8,7 @@
     <license>Apache-2.0</license>
     <buildtool_depend>ament_cmake</buildtool_depend>
     <depend>audio_common</depend>
-    <depend>audio_aec</depend>
+    <depend>audio_common_aec</depend>
     <depend>llama_bringup</depend>
     <depend>tinyasr_bringup</depend>
     <depend>piper_bringup</depend>

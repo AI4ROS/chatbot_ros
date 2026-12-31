@@ -33,7 +33,7 @@
 
 #include "audio_common_msgs/action/tts.hpp"
 #include "llama_msgs/action/generate_chat_completions.hpp"
-#include "tinyasr_msgs/action/stt.hpp"
+#include "audio_common_msgs/action/stt.hpp"
 
 #include "chatbot_ros/backchannel_controller.hpp"
 #include "chatbot_ros/chat_bot.hpp"
@@ -53,7 +53,7 @@
 
 using namespace std::chrono_literals;
 using TTS = audio_common_msgs::action::TTS;
-using STT = tinyasr_msgs::action::STT;
+using STT = audio_common_msgs::action::STT;
 using GenerateChatCompletions = llama_msgs::action::GenerateChatCompletions;
 
 class StubTtsServer {

@@ -34,7 +34,7 @@ constexpr auto kRejectedRetryDelay = 150ms;
 
 ListenState::ListenState(const ChatbotConfig &config,
                          BackchannelController::SharedPtr backchannel)
-    : yasmin_ros::ActionState<tinyasr_msgs::action::STT>(
+    : yasmin_ros::ActionState<audio_common_msgs::action::STT>(
           "/tinyasr/listen",
           std::bind(&ListenState::create_goal_handler, this,
                     std::placeholders::_1),
@@ -55,7 +55,7 @@ std::string ListenState::execute(yasmin::Blackboard::SharedPtr blackboard) {
   std::string outcome = yasmin_ros::basic_outcomes::ABORT;
   for (int attempt = 0; attempt <= kMaxRejectedRetries; attempt++) {
     outcome =
-        yasmin_ros::ActionState<tinyasr_msgs::action::STT>::execute(blackboard);
+        yasmin_ros::ActionState<audio_common_msgs::action::STT>::execute(blackboard);
     if (outcome != yasmin_ros::basic_outcomes::ABORT || this->is_canceled()) {
       break;
     }
@@ -75,17 +75,17 @@ std::string ListenState::execute(yasmin::Blackboard::SharedPtr blackboard) {
   return outcome;
 }
 
-tinyasr_msgs::action::STT::Goal
+audio_common_msgs::action::STT::Goal
 ListenState::create_goal_handler(yasmin::Blackboard::SharedPtr blackboard) {
   (void)blackboard;
-  tinyasr_msgs::action::STT::Goal goal;
+  audio_common_msgs::action::STT::Goal goal;
   goal.prompt = this->config_.stt_prompt;
   return goal;
 }
 
 std::string ListenState::result_handler(
     yasmin::Blackboard::SharedPtr blackboard,
-    tinyasr_msgs::action::STT::Result::SharedPtr result) {
+    audio_common_msgs::action::STT::Result::SharedPtr result) {
   const std::string transcript =
       this->filter_.clean_or_empty(result->transcription.text);
   if (transcript != result->transcription.text) {

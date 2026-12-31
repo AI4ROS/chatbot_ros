@@ -67,7 +67,7 @@
 
     # Listening while speaking (barge-in). The user can interrupt the robot
     # by talking; the response is stopped and the new request is answered.
-    # The microphone is echo-cancelled by audio_aec before Silero VAD, and
+    # The microphone is echo-cancelled by audio_common_aec before Silero VAD, and
     # transcriptions that cover most of the robot's recent speech are ignored
     # as a second line of defence. Short fragments of the sentence currently
     # being spoken are also ignored. Command words that are not part of that

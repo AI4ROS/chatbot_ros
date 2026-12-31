@@ -25,7 +25,7 @@
 #include "chatbot_ros/chatbot_config.hpp"
 #include "chatbot_ros/echo_guard.hpp"
 #include "chatbot_ros/text/transcript_filter.hpp"
-#include "tinyasr_msgs/action/stt.hpp"
+#include "audio_common_msgs/action/stt.hpp"
 #include "yasmin/blackboard.hpp"
 #include "yasmin_ros/action_state.hpp"
 
@@ -42,7 +42,7 @@ extern const char *const EMPTY_TRANSCRIPT_OUTCOME;
 /// `stt` blackboard key and the state finishes so the new request can be
 /// answered.
 class InterruptListeningState
-    : public yasmin_ros::ActionState<tinyasr_msgs::action::STT> {
+    : public yasmin_ros::ActionState<audio_common_msgs::action::STT> {
 public:
   using InterruptCallback = std::function<void()>;
 
@@ -62,12 +62,12 @@ public:
   std::string execute(yasmin::Blackboard::SharedPtr blackboard) override;
 
 private:
-  tinyasr_msgs::action::STT::Goal
+  audio_common_msgs::action::STT::Goal
   create_goal_handler(yasmin::Blackboard::SharedPtr blackboard);
 
   std::string
   result_handler(yasmin::Blackboard::SharedPtr blackboard,
-                 tinyasr_msgs::action::STT::Result::SharedPtr result);
+                 audio_common_msgs::action::STT::Result::SharedPtr result);
 
   /// Handles a VAD speech-start event from the audio front end.
   void speech_started_callback(const std_msgs::msg::Empty::SharedPtr message);

@@ -190,7 +190,7 @@ def generate_launch_description():
     )
 
     aec_node_cmd = Node(
-        package="audio_aec",
+        package="audio_common_aec",
         executable="aec_node",
         name="aec_node",
         output="both",

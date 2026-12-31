@@ -21,13 +21,13 @@
 #include "chatbot_ros/backchannel_controller.hpp"
 #include "chatbot_ros/chatbot_config.hpp"
 #include "chatbot_ros/text/transcript_filter.hpp"
-#include "tinyasr_msgs/action/stt.hpp"
+#include "audio_common_msgs/action/stt.hpp"
 #include "yasmin/blackboard.hpp"
 #include "yasmin_ros/action_state.hpp"
 
 namespace chatbot_ros {
 
-class ListenState : public yasmin_ros::ActionState<tinyasr_msgs::action::STT> {
+class ListenState : public yasmin_ros::ActionState<audio_common_msgs::action::STT> {
 public:
   explicit ListenState(const ChatbotConfig &config = ChatbotConfig(),
                        BackchannelController::SharedPtr backchannel = nullptr);
@@ -35,12 +35,12 @@ public:
   std::string execute(yasmin::Blackboard::SharedPtr blackboard) override;
 
 private:
-  tinyasr_msgs::action::STT::Goal
+  audio_common_msgs::action::STT::Goal
   create_goal_handler(yasmin::Blackboard::SharedPtr blackboard);
 
   std::string
   result_handler(yasmin::Blackboard::SharedPtr blackboard,
-                 tinyasr_msgs::action::STT::Result::SharedPtr result);
+                 audio_common_msgs::action::STT::Result::SharedPtr result);
 
   ChatbotConfig config_;
   text::TranscriptFilter filter_;
