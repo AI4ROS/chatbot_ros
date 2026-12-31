@@ -10,11 +10,11 @@ repositories:
   llama_ros:
     type: git
     url: https://github.com/mgonzs13/llama_ros
-    version: tags/6.2.8
+    version: tags/6.3.0
   tinyasr_ros:
     type: git
     url: https://github.com/AI4ROS/tinyasr_ros
-    version: 2.0.0
+    version: 2.1.0
   silero_vad_ros:
     type: git
     url: https://github.com/AI4ROS/silero_vad_ros.git

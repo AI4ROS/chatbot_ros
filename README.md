@@ -26,8 +26,8 @@
 - [audio_common](https://github.com/AI4ROS/audio_common)[[5.0.1](https://github.com/AI4ROS/audio_common/releases/tag/5.0.1)]
 - [huggingface_hub_cpp](https://github.com/AI4ROS/huggingface_hub_cpp)[[1.1.7](https://github.com/AI4ROS/huggingface_hub_cpp/releases/tag/1.1.7)]
 - [silero_vad_ros](https://github.com/AI4ROS/silero_vad_ros)[[2.0.0](https://github.com/AI4ROS/silero_vad_ros/releases/tag/2.0.0)]
-- [llama_ros](https://github.com/AI4ROS/llama_ros)[[6.2.8](https://github.com/AI4ROS/llama_ros/releases/tag/6.2.8)]
-- [tinyasr_ros](https://github.com/AI4ROS/tinyasr_ros)[[2.0.0](https://github.com/AI4ROS/tinyasr_ros/releases/tag/2.0.0)]
+- [llama_ros](https://github.com/AI4ROS/llama_ros)[[6.3.0](https://github.com/AI4ROS/llama_ros/releases/tag/6.3.0)]
+- [tinyasr_ros](https://github.com/AI4ROS/tinyasr_ros)[[2.1.0](https://github.com/AI4ROS/tinyasr_ros/releases/tag/2.1.0)]
 - [neutts_ros](https://github.com/AI4ROS/neutts_ros)[[1.0.0](https://github.com/AI4ROS/neutts_ros/releases/tag/1.0.0)]
 
 ## Installation
