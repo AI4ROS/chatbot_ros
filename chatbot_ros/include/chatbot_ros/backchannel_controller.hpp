@@ -27,9 +27,9 @@
 #include <rclcpp_action/rclcpp_action.hpp>
 
 #include "audio_common_msgs/action/tts.hpp"
+#include "audio_common_msgs/msg/audio_stamped.hpp"
 #include "chatbot_ros/chatbot_config.hpp"
 #include "chatbot_ros/echo_guard.hpp"
-#include "std_msgs/msg/float32_multi_array.hpp"
 
 namespace chatbot_ros {
 
@@ -68,7 +68,8 @@ public:
   void stop_and_wait();
 
 private:
-  void vad_callback(const std_msgs::msg::Float32MultiArray::SharedPtr message);
+  void
+  vad_callback(const audio_common_msgs::msg::AudioStamped::SharedPtr message);
 
   void run();
 
@@ -82,7 +83,7 @@ private:
   EchoGuard::SharedPtr echo_guard_;
   rclcpp::Node::SharedPtr node_;
   rclcpp_action::Client<audio_common_msgs::action::TTS>::SharedPtr tts_client_;
-  rclcpp::Subscription<std_msgs::msg::Float32MultiArray>::SharedPtr
+  rclcpp::Subscription<audio_common_msgs::msg::AudioStamped>::SharedPtr
       vad_subscription_;
 
   /// Serializes arming/stopping with the worker so no new phrase can be

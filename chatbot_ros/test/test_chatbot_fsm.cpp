@@ -32,6 +32,7 @@
 #include <rclcpp_action/rclcpp_action.hpp>
 
 #include "audio_common_msgs/action/tts.hpp"
+#include "audio_common_msgs/msg/audio_stamped.hpp"
 #include "llama_msgs/action/generate_chat_completions.hpp"
 #include "audio_common_msgs/action/stt.hpp"
 
@@ -45,7 +46,6 @@
 #include "chatbot_ros/states/listening_fsm.hpp"
 #include "chatbot_ros/states/speech_pipeline.hpp"
 #include "std_msgs/msg/empty.hpp"
-#include "std_msgs/msg/float32_multi_array.hpp"
 #include "yasmin/blackboard.hpp"
 #include "yasmin_ros/basic_outcomes.hpp"
 #include "yasmin_ros/ros_clients_cache.hpp"
@@ -928,13 +928,14 @@ TEST_F(ChatbotFsmTest, RespondingConcurrenceStopsBackchannelBeforeResponse) {
       config, echo_guard, yasmin_ros::YasminNode::get_instance());
 
   auto vad_publisher =
-      this->server_node_->create_publisher<std_msgs::msg::Float32MultiArray>(
-          "/tinyasr/vad", 10);
+      this->server_node_
+          ->create_publisher<audio_common_msgs::msg::AudioStamped>(
+              "/tinyasr/vad", 10);
   controller->arm();
   // A VAD message marks the end of the user's utterance.
   for (int i = 0; i < 60 && tts_server->get_spoken_texts().empty(); i++) {
-    std_msgs::msg::Float32MultiArray message;
-    message.data = {0.0F};
+    audio_common_msgs::msg::AudioStamped message;
+    message.audio.audio_data.float32_data = {0.0F};
     vad_publisher->publish(message);
     std::this_thread::sleep_for(50ms);
   }

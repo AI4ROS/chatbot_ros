@@ -26,6 +26,7 @@
 #include <rclcpp_action/rclcpp_action.hpp>
 
 #include "audio_common_msgs/action/tts.hpp"
+#include "audio_common_msgs/msg/audio_stamped.hpp"
 #include "chatbot_ros/backchannel_controller.hpp"
 #include "chatbot_ros/chatbot_config.hpp"
 #include "chatbot_ros/echo_guard.hpp"
@@ -143,11 +144,11 @@ protected:
     if (!this->vad_publisher_) {
       this->vad_publisher_ =
           this->server_node_
-              ->create_publisher<std_msgs::msg::Float32MultiArray>(
+              ->create_publisher<audio_common_msgs::msg::AudioStamped>(
                   "/tinyasr/vad", 10);
     }
-    std_msgs::msg::Float32MultiArray message;
-    message.data = {0.0F, 0.0F};
+    audio_common_msgs::msg::AudioStamped message;
+    message.audio.audio_data.float32_data = {0.0F, 0.0F};
     this->vad_publisher_->publish(message);
   }
 
@@ -181,7 +182,8 @@ protected:
   std::shared_ptr<StubTtsServer> tts_server_;
   chatbot_ros::EchoGuard::SharedPtr guard_;
   chatbot_ros::BackchannelController::SharedPtr controller_;
-  rclcpp::Publisher<std_msgs::msg::Float32MultiArray>::SharedPtr vad_publisher_;
+  rclcpp::Publisher<audio_common_msgs::msg::AudioStamped>::SharedPtr
+      vad_publisher_;
 };
 
 TEST_F(BackchannelControllerTest, SpeaksAfterUserStopsWhenArmed) {

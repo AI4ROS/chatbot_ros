@@ -5,8 +5,8 @@ repositories:
     version: tags/6.1.5
   audio_common:
     type: git
-    url: https://github.com/mgonzs13/audio_common
-    version: tags/4.1.0
+    url: https://github.com/AI4ROS/audio_common
+    version: 5.0.1
   llama_ros:
     type: git
     url: https://github.com/mgonzs13/llama_ros
@@ -14,11 +14,11 @@ repositories:
   tinyasr_ros:
     type: git
     url: https://github.com/AI4ROS/tinyasr_ros
-    version: tags/1.1.0
+    version: 2.0.0
   silero_vad_ros:
     type: git
     url: https://github.com/AI4ROS/silero_vad_ros.git
-    version: tags/1.1.0
+    version: 2.0.0
   huggingface_hub_cpp:
     type: git
     url: https://github.com/AI4ROS/huggingface-hub-cpp.git
@@ -26,4 +26,4 @@ repositories:
   piper_ros:
     type: git
     url: https://github.com/mgonzs13/piper_ros
-    version: tags/3.0.0
+    version: tags/3.0.1

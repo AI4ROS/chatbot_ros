@@ -58,7 +58,7 @@ BackchannelController::BackchannelController(const ChatbotConfig &config,
                                                                    "/say");
 
   this->vad_subscription_ =
-      this->node_->create_subscription<std_msgs::msg::Float32MultiArray>(
+      this->node_->create_subscription<audio_common_msgs::msg::AudioStamped>(
           this->config_.backchannel_vad_topic, 10,
           std::bind(&BackchannelController::vad_callback, this,
                     std::placeholders::_1));
@@ -98,7 +98,7 @@ void BackchannelController::stop_and_wait() {
 }
 
 void BackchannelController::vad_callback(
-    const std_msgs::msg::Float32MultiArray::SharedPtr message) {
+    const audio_common_msgs::msg::AudioStamped::SharedPtr message) {
   (void)message;
 
   if (!this->armed_.load()) {
