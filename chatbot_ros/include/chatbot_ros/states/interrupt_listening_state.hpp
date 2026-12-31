@@ -22,10 +22,10 @@
 #include <rclcpp/rclcpp.hpp>
 #include <std_msgs/msg/empty.hpp>
 
+#include "audio_common_msgs/action/stt.hpp"
 #include "chatbot_ros/chatbot_config.hpp"
 #include "chatbot_ros/echo_guard.hpp"
 #include "chatbot_ros/text/transcript_filter.hpp"
-#include "audio_common_msgs/action/stt.hpp"
 #include "yasmin/blackboard.hpp"
 #include "yasmin_ros/action_state.hpp"
 

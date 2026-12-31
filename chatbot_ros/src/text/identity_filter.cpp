@@ -25,10 +25,9 @@ namespace {
 
 std::string lower_ascii(const std::string &text) {
   std::string result = text;
-  std::transform(result.begin(), result.end(), result.begin(),
-                 [](unsigned char c) {
-                   return static_cast<char>(std::tolower(c));
-                 });
+  std::transform(
+      result.begin(), result.end(), result.begin(),
+      [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
   return result;
 }
 
@@ -51,9 +50,8 @@ std::vector<std::string> split_sentences(const std::string &text) {
     if (c != '.' && c != '!' && c != '?') {
       continue;
     }
-    const bool boundary =
-        i + 1 == text.size() ||
-        std::isspace(static_cast<unsigned char>(text[i + 1]));
+    const bool boundary = i + 1 == text.size() ||
+                          std::isspace(static_cast<unsigned char>(text[i + 1]));
     if (!boundary) {
       continue;
     }
@@ -87,8 +85,7 @@ bool IdentityFilter::is_blocked(const std::string &sentence) const {
   return false;
 }
 
-std::vector<std::string> IdentityFilter::filter(
-    const std::string &text) const {
+std::vector<std::string> IdentityFilter::filter(const std::string &text) const {
   std::vector<std::string> kept;
   for (std::string &sentence : split_sentences(text)) {
     if (!this->is_blocked(sentence)) {

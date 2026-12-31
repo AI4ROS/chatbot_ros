@@ -82,8 +82,8 @@ TEST(IdentityFilter, BlocksModelIdentityClaimsIgnoringCase) {
       {"LFM", "Liquid AI", "large language model", "model family"});
   EXPECT_TRUE(filter.is_blocked(
       "I'm an LFM, a Liquid Foundation Model built by Liquid AI."));
-  EXPECT_TRUE(filter.is_blocked(
-      "I am not a Large Language Model from another lab."));
+  EXPECT_TRUE(
+      filter.is_blocked("I am not a Large Language Model from another lab."));
   EXPECT_TRUE(filter.is_blocked("I belong to the LFM3 model family."));
   EXPECT_FALSE(filter.is_blocked("I'm this robot's friendly assistant."));
   EXPECT_FALSE(filter.is_blocked("I can help you with questions and tasks."));

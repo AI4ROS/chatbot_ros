@@ -48,14 +48,12 @@ void GenerateChatCompletionsState::begin_new_cycle() {
   this->response_has_speech_ = false;
 }
 
-void GenerateChatCompletionsState::push_sentence(
-    const std::string &sentence) {
+void GenerateChatCompletionsState::push_sentence(const std::string &sentence) {
   const std::string cleaned = text::SpeechSanitizer::sanitize(sentence);
   if (cleaned.empty()) {
     return;
   }
-  const std::vector<std::string> kept =
-      this->identity_filter_.filter(cleaned);
+  const std::vector<std::string> kept = this->identity_filter_.filter(cleaned);
   if (kept.empty()) {
     RCLCPP_DEBUG(this->node_->get_logger(),
                  "Dropping model identity sentence: '%s'", cleaned.c_str());

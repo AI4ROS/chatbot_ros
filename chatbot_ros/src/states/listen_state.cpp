@@ -54,8 +54,8 @@ std::string ListenState::execute(yasmin::Blackboard::SharedPtr blackboard) {
 
   std::string outcome = yasmin_ros::basic_outcomes::ABORT;
   for (int attempt = 0; attempt <= kMaxRejectedRetries; attempt++) {
-    outcome =
-        yasmin_ros::ActionState<audio_common_msgs::action::STT>::execute(blackboard);
+    outcome = yasmin_ros::ActionState<audio_common_msgs::action::STT>::execute(
+        blackboard);
     if (outcome != yasmin_ros::basic_outcomes::ABORT || this->is_canceled()) {
       break;
     }

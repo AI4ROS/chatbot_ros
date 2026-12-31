@@ -99,7 +99,8 @@ void InterruptListeningState::request_interrupt() {
   }
 }
 
-audio_common_msgs::action::STT::Goal InterruptListeningState::create_goal_handler(
+audio_common_msgs::action::STT::Goal
+InterruptListeningState::create_goal_handler(
     yasmin::Blackboard::SharedPtr blackboard) {
   (void)blackboard;
   audio_common_msgs::action::STT::Goal goal;
@@ -137,7 +138,8 @@ InterruptListeningState::execute(yasmin::Blackboard::SharedPtr blackboard) {
     }
 
     const std::string outcome =
-        yasmin_ros::ActionState<audio_common_msgs::action::STT>::execute(blackboard);
+        yasmin_ros::ActionState<audio_common_msgs::action::STT>::execute(
+            blackboard);
 
     if (this->stop_requested_.load() || this->is_canceled()) {
       return yasmin_ros::basic_outcomes::CANCEL;
